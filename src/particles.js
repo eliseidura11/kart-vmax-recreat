@@ -17,12 +17,12 @@ export class Particles {
           float sz = kind < 0.5 ? 0.14 + 0.85 * sqrt(k) * (0.6 + sd) : kind < 1.5 ? 0.012 + 0.022 * sd : 0.016; vec4 mv = viewMatrix * vec4(p, 1.0); float an = sd * 40.0 + a * (sd - 0.5) * 2.0; vec2 q = position.xy; q = mat2(cos(an), sin(an), -sin(an), cos(an)) * q;
           if (kind > 1.5) { vec3 w = iB.xyz * exp(-drag * a) + vec3(0.0, -9.2 * a, 0.0); vec3 vv = mat3(viewMatrix) * w; vec2 d = normalize(vv.xy + 1e-4); mv.xy += d * position.x * min(0.22, length(vv) * 0.022) + vec2(-d.y, d.x) * position.y * 0.007; } else mv.xy += q * sz;
           vec3 V = normalize(cameraPosition - p), L = normalize(vec3(0.35, 1.0, 0.25)); vL = vec3(0.95, 0.98, 1.03) * hallE(p, vec3(0.0, 1.0, 0.0)) * (0.55 + 0.9 * pow(max(dot(-V, L), 0.0), 2.0)) + heads(p, -V) * 1.2 * uW[10];
-          vP.w = smoothstep(0.35, 1.3, -mv.z); gl_Position = projectionMatrix * mv; }`,
+          vP.w = kind > 1.5 ? smoothstep(0.9, 2.4, -mv.z) : smoothstep(0.35, 1.3, -mv.z); gl_Position = projectionMatrix * mv; }`,
       fragmentShader: `varying vec2 v; varying vec3 vL; varying vec4 vP; float h21(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); } float vno(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h21(i), h21(i + vec2(1, 0)), f.x), mix(h21(i + vec2(0, 1)), h21(i + 1.0), f.x), f.y); }
         void main() { vec2 q = v * 2.0 - 1.0; float r = dot(q, q); 
           if (vP.x < 0.5) { if (r > 1.0) discard; float n = vno(v * 4.0 + vP.z * 50.0) * 0.6 + vno(v * 10.0 + vP.z * 90.0) * 0.4; float a = pow(1.0 - r, 1.5) * smoothstep(0.22, 0.75, n) * pow(1.0 - vP.y, 1.6) * smoothstep(0.0, 0.06, vP.y) * 0.12 * vP.w; gl_FragColor = vec4(vL * 0.30 * a, a); }
           else if (vP.x < 1.5) { if (abs(q.x) + abs(q.y) * 1.4 > 1.0) discard; gl_FragColor = vec4(vL * 0.045, 1.0) * (1.0 - smoothstep(0.7, 1.0, vP.y)); }
-          else gl_FragColor = vec4(vec3(1.0, 0.45, 0.12) * 22.0 * (1.0 - vP.y) * (1.0 - r * 0.5), 0.0); }` });
+          else gl_FragColor = vec4(vec3(1.0, 0.45, 0.12) * 22.0 * (1.0 - vP.y) * (1.0 - r * 0.5) * vP.w, 0.0); }` });
     this.mesh = new THREE.Mesh(g, this.mat); this.mesh.frustumCulled = false; this.mesh.renderOrder = 5; scene.add(this.mesh);
   }
   emit(t, x, y, z, vx, vy, vz, kind) { const i = this.i, o = i * 4; this.A[o] = x; this.A[o + 1] = y; this.A[o + 2] = z; this.A[o + 3] = t; this.B[o] = vx; this.B[o + 1] = vy; this.B[o + 2] = vz; this.B[o + 3] = kind + Math.random() * 0.999; this.i = (i + 1) % this.max; this.dirty = true; }

@@ -31,6 +31,6 @@ Săgeți sau WASD, Spațiu = boost, C = camera (spate, cockpit, televiziune), R 
 `?q=high`, `?q=mid` sau `?q=low` în adresă forțează nivelul de calitate; altfel se alege singur, iar rezoluția se potrivește din mers.
 
 ## Ce vine din VMAX---Titan
-Traseul, fizica reglată după pragul de 51 s, turul de referință, modelele RSX2 și pilotul, texturile foto. Restul (materiale, lumină, hală, post-procesare, particule, cameră, interfață, sunet) e scris din nou.
+Traseul, fizica reglată după pragul de 51 s, turul de referință, texturile foto. Kartul RSX2 și pilotul sunt versiunea V10 a lui Elis, în `assets/v10` (trei niveluri de detaliu, texturi comprimate). Restul (materiale, lumină, hală, post-procesare, particule, cameră, interfață, sunet) e scris din nou.
 
 Fonturi: Krona One, Saira (OFL). three.js: MIT.
