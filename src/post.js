@@ -34,11 +34,13 @@ export class Post {
       void main() { float d = texture2D(tD, v).r; vec3 P = wpos(v, d), D = P - cam; float L = min(length(D), 46.0); D = normalize(D); float st = L / float(STEPS), t = st * ign(gl_FragCoord.xy); vec3 acc = vec3(0.0); float tr = 1.0;
         for (int i = 0; i < STEPS; i++) { vec3 p = cam + D * t; t += st; vec2 hu = hallUv(p.xz); float dk = texture2D(uDeck, hu).r * step(p.y, 3.3);
           float den = (0.30 + 1.3 * exp(-max(p.y, 0.0) * 1.1) + dk * 1.1) * (0.35 + 1.3 * vno(p.xz * 0.45 + vec2(p.y * 0.8 + uTime * 0.10, uTime * 0.06)));
-          vec4 lm = texture2D(uLM, hu); float E = mix(lm.r, lm.g, smoothstep(2.3, 3.3, p.y)); vec4 sc = sM * vec4(p, 1.0); vec3 su = sc.xyz / sc.w; float sh = 1.0;
+          // doar aerul de lângă un tub se vede; restul halei rămâne negru, fără văl
+          vec2 lc = floor((p.xz - uLG.xy) / uLH.xy + 0.5), lp = p.xz - uLG.xy - lc * uLH.xy; float on = lc.x < 0.0 || lc.y < 0.0 || lc.x >= uLH.z || lc.y >= uLH.w ? 0.0 : texture2D(uLamp, (lc + 0.5) / uLH.zw).r;
+          vec3 le = vec3(max(abs(lp.x) - 1.2, 0.0), max(uLG.z - p.y, 0.0) * 0.55 + max(p.y - uLG.z, 0.0) * 2.5, lp.y); float ld = dot(le, le); vec4 sc = sM * vec4(p, 1.0); vec3 su = sc.xyz / sc.w; float sh = 1.0;
           if (all(greaterThan(su, vec3(0.0))) && all(lessThan(su, vec3(1.0)))) sh = texture(tS, vec3(su.xy, su.z - 0.001));
-          vec3 li = vec3(0.92, 0.97, 1.05) * E * (0.07 + 0.95 * sh * sun * (1.0 - dk)) * 0.00048;
+          vec3 li = vec3(0.92, 0.97, 1.05) * on * (0.35 + 0.65 * sh * sun) * max(1.0 / (1.0 + ld * 1.6) - 0.10, 0.0) * 0.0042;
           for (int k = 0; k < 8; k++) { if (k >= uKN) break; vec4 q = uKP[k]; vec3 f = vec3(cos(q.w), -0.07, sin(q.w)), sd = vec3(-sin(q.w), 0.0, cos(q.w)), o = q.xyz + vec3(0.0, 0.26, 0.0) + f * 0.95; vec3 e = p - o; if (dot(e, e) > 260.0) continue;
-            for (int h = -1; h <= 1; h += 2) { vec3 e2 = e - sd * float(h) * 0.34; float l = length(e2); li += vec3(0.80, 0.90, 1.0) * smoothstep(0.86, 0.998, dot(e2 / l, f)) * smoothstep(0.2, 3.5, l) / (1.0 + l * l * 0.10) * (k == 0 ? 0.004 : 0.013) * (0.4 + 0.6 * pow(max(dot(D, -f), 0.0), 2.0) * 3.0); } }
+            for (int h = -1; h <= 1; h += 2) { vec3 e2 = e - sd * float(h) * 0.34; float l = length(e2); li += vec3(0.80, 0.90, 1.0) * smoothstep(0.86, 0.998, dot(e2 / l, f)) * smoothstep(0.2, 3.5, l) / (1.0 + l * l * 0.10) * (k == 0 ? 0.0012 : 0.0032) * (0.4 + 0.6 * pow(max(dot(D, -f), 0.0), 2.0) * 3.0); } }
           acc += li * den * tr * st; tr *= exp(-den * st * 0.0045); }
         gl_FragColor = vec4(acc, distance(P, cam)); }`, { STEPS: tier.vol });
     this.mVb = M({ t: S(null), dir: S(new THREE.Vector2()) }, blur + '// în alfa stă distanța: pixelii mâinilor nu se amestecă cu cei ai pistei\nvoid main() { vec4 c = texture2D(t, v); vec3 s = vec3(0.0); float w = 0.0; for (int i = -3; i <= 3; i++) { vec4 q = texture2D(t, v + dir * float(i)); float k = exp(-float(i * i) * 0.16) * max(1e-4, 1.0 - abs(q.a - c.a) / (0.12 * c.a + 0.05)); s += q.rgb * k; w += k; } gl_FragColor = vec4(s / w, c.a); }');

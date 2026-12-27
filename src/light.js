@@ -98,7 +98,7 @@ export function hallMat(p, o = {}) {
       .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
       { vec3 alb = material.diffuseContribution; float nv = clamp(dot(hN, hV), 0.02, 1.0);
         reflectedLight.indirectDiffuse += alb * vec3(0.97, 0.99, 1.03) * hE * hC * 0.42;
-        reflectedLight.directDiffuse += alb * heads(wp, hN) * 0.9 * uW[10];
+        reflectedLight.directDiffuse += alb * heads(wp, hN) * 0.28 * uW[10];
         vec2 ab = dfg(material.roughness, nv); vec3 F = material.specularColorBlended * ab.x + ab.y;
         float ls = 0.0; vec3 hG = ${o.ground ? 'normalize(mix(wn, hN, 0.12))' : 'hN'}; ${o.spec === 0 ? '' : 'ls = lampSpec(wp, reflect(-hV, hG), material.roughness) * uW[3];'}
         ${o.light || ''}
