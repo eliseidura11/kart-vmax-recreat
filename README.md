@@ -12,6 +12,15 @@ Merge și pe GitHub Pages, fără niciun pas de build.
 ## Comenzi
 Săgeți sau WASD, Spațiu = boost, C = camera (spate, cockpit, televiziune), R = reluare, P = pauză, H = ascunde interfața. Merge și cu controller sau pe telefon.
 
+## Online cu prietenii
+
+Până la 8 piloți, fără cont. Unul apasă „Online cu prietenii”, creează o cameră și trimite linkul (`?join=COD`) sau codul de 5 cifre. Gazda alege 3, 5 sau 10 ture și 60 sau 70 km/h, apoi pornește cursa pentru toți. La final apar clasamentul și revanșa.
+
+- Tot codul e în `src/net.js`. Conexiunea e directă între browsere (WebRTC, prin PeerJS); când rețeaua nu permite, trece singură pe un releu public (MQTT).
+- Gazda trebuie să țină jocul deschis pe ecran. Dacă iese, ceilalți pot termina cursa singuri.
+- Fiecare își calculează propriul kart, iar ceilalți sunt desenați lin din pozițiile primite, cu o mică întârziere.
+- Merge pe site, nu și în fereastra din Claude, unde conexiunile către exterior sunt blocate.
+
 ## Cele 12 tehnici
 | Tasta | Tehnica | Ce s-a adaptat pentru hală | Cod |
 |---|---|---|---|

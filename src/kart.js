@@ -67,14 +67,23 @@ const AX = new THREE.Vector3(0.99982, -0.01914, 0).normalize(), X = new THREE.Ve
 export class KartVis {
   constructor(scene, { color = 0xd40d12, num = '10', helmet = 0xf1f1ef, near = false }) {
     const L = near ? A.lod.near : A.lod.far, P = A.pos, g = this.group = new THREE.Group(), body = this.body = new THREE.Group(); scene.add(g); g.add(body); this.near = near;
-    const mat = bodyMat(color, num), mk = (geo, par, m = mat) => { const o = new THREE.Mesh(geo, m); o.castShadow = o.receiveShadow = true; par.add(o); return o; };
+    const mat = bodyMat(color, num); this.parts = { body: [], suit: [], helm: [] }; const mk = (geo, par, m = mat) => { const o = new THREE.Mesh(geo, m); o.castShadow = o.receiveShadow = true; par.add(o); this.parts[m === mat ? 'body' : 'helm'].push(o); return o; };
     mk(L.Root, body); this.wheels = [];
     for (const n of ['Wheel_FL', 'Wheel_FR', 'Wheel_RL', 'Wheel_RR']) { const piv = new THREE.Group(), spin = new THREE.Group(); piv.position.copy(P[n]); piv.add(spin); g.add(piv); mk(L[n], spin); this.wheels.push({ piv, spin, front: n[6] === 'F' }); }
     const acc = num === '10' ? 0xca0c19 : color, suit = pilotMat('suit', helmet, acc), hm = pilotMat('helmet', helmet, acc), B = A.bones, bones = B.map(b => { const o = new THREE.Bone(); o.position.set(...b.h); body.add(o); return o; }), ix = Object.fromEntries(B.map((b, i) => [b.n, i])), sk = new THREE.Skeleton(bones, B.map(b => new THREE.Matrix4().makeTranslation(-b.h[0], -b.h[1], -b.h[2])));
-    const skin = n => { const o = new THREE.SkinnedMesh(L[n], suit); o.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.5, 0), 1.2); o.castShadow = o.receiveShadow = true; o.bind(sk, new THREE.Matrix4()); body.add(o); return o; };
+    const skin = n => { const o = new THREE.SkinnedMesh(L[n], suit); o.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.5, 0), 1.2); o.castShadow = o.receiveShadow = true; o.bind(sk, new THREE.Matrix4()); body.add(o); this.parts.suit.push(o); return o; };
     this.limbs = skin('limbs'); this.torso = skin('torso'); this.head = new THREE.Group(); this.head.position.copy(P.helmet); body.add(this.head); mk(L.helmet, this.head, hm);
     this.steer = new THREE.Group(); this.steer.position.copy(P.Steering); body.add(this.steer); mk(L.Steering, this.steer);
-    const V = n => new THREE.Vector3(...B[ix[n]].h); this.arms = ['L', 'R'].map(q => ({ S: V('Arm.' + q), E: V('Forearm.' + q), H: V('Hand.' + q), b: [ix['Arm.' + q], ix['Forearm.' + q], ix['Hand.' + q]] })); this.bones = bones; this.pose(0);
+    const V = n => new THREE.Vector3(...B[ix[n]].h); this.arms = ['L', 'R'].map(q => ({ S: V('Arm.' + q), E: V('Forearm.' + q), H: V('Hand.' + q), b: [ix['Arm.' + q], ix['Forearm.' + q], ix['Hand.' + q]] })); this.bones = bones; this.pose(0); this.look = num + color;
+  }
+  setLook({ color, num, helmet }) { // alt pilot în același kart: se schimbă doar materialele, programele sunt deja compilate
+    if (this.look === num + color) return; this.look = num + color; const acc = num === '10' ? 0xca0c19 : color, n = { body: bodyMat(color, num), suit: pilotMat('suit', helmet, acc), helm: pilotMat('helmet', helmet, acc) };
+    for (const k in n) { const old = this.parts[k][0].material; this.parts[k].forEach(o => { o.material = n[k]; }); old.dispose(); }
+  }
+  setTag(name) { // numele deasupra căștii
+    if (this.tag) { this.group.remove(this.tag); this.tag.material.map.dispose(); this.tag.material.dispose(); this.tag = null; } if (!name) return;
+    const t = tex(canvas(512, 96, (g, w, h) => { g.font = '800 66px "Saira Condensed", Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 10; g.lineJoin = 'round'; g.strokeStyle = 'rgba(0,0,0,.75)'; g.strokeText(name, w / 2, h / 2 + 4); g.fillStyle = '#fff'; g.fillText(name, w / 2, h / 2 + 4); }), true, false);
+    const s = this.tag = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, color: 0x7a7a7a, transparent: true, depthWrite: false })); s.scale.set(1.25, 0.234, 1); s.position.set(-0.45, 1.36, 0); s.renderOrder = 6; this.group.add(s);
   }
   pose(th, fp) { // mâinile rămân pe volan, coatele se îndoaie
     const Q = new THREE.Quaternion().setFromAxisAngle(AX, th), H = this.steer.position; this.steer.quaternion.copy(Q);

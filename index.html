@@ -54,10 +54,28 @@ button:focus-visible{outline:2px solid #fff;outline-offset:2px}
   <div class="seg" id="cls"><button id="cAdult" data-c="adult" aria-pressed="true"><b>60</b> km/h<small>Adult, boost 6 s pe tur</small></button><button id="cVmax" data-c="vmax" aria-pressed="false"><b>70</b> km/h<small>VMAX, boost permanent</small></button></div>
   <button class="go" id="bTA">Contra cronometru</button>
   <button class="alt" id="bRace">Cursă cu 5 karturi, 3 ture</button>
+  <button class="alt" id="bOn">Online cu prietenii</button>
   <button class="alt" id="bWords">Cele 12 tehnici</button>
   <div id="best"></div>
   <div class="keys"><b>Săgeți / WASD</b><span>condus</span><b>Spațiu</b><span>boost</span><b>C</b><span>camera</span><b>R</b><span>reluare</span><b>1–9, 0, -, =</b><span>tehnicile</span><b>H / P</b><span>ascunde interfața / pauză</span></div>
 </section>
+
+<style>
+.pan{position:fixed;inset:0;overflow-y:auto;background:rgba(7,7,8,.8);padding:calc(24px + var(--st)) calc(20px + var(--sr)) calc(24px + var(--sb)) calc(20px + var(--sl));display:grid;place-items:center;user-select:text;-webkit-user-select:text}.pan>div{width:min(460px,100%);display:grid;gap:14px}.pan h2{margin:0;font:400 clamp(24px,5vw,32px)/1.1 "Krona One"}.pan p{margin:0;color:#c9c7c1}.pan button:disabled{opacity:.5;cursor:default}
+.pan label{display:grid;gap:5px;font:600 17px "Saira Condensed"}.pan input{font:600 22px "Saira Condensed";color:var(--ink);background:rgba(255,255,255,.1);border:0;border-bottom:2px solid #77757a;padding:9px 12px;min-height:48px;width:100%;border-radius:0}.pan input:focus{outline:0;border-color:var(--red)}.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:end}.row .alt{min-height:48px;padding-right:30px}
+#oCode{font:800 clamp(58px,15vw,92px)/.95 "Saira Condensed";letter-spacing:.06em;font-variant-numeric:tabular-nums}#oList{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 16px;font:600 20px/1.5 "Saira Condensed"}#oList li{display:flex;align-items:center;gap:9px;min-height:34px}#oList span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#oList i{width:9px;height:22px;transform:skewX(-14deg);flex:none}#oList small{color:var(--dim);font:500 14px Saira}
+#oSt{min-height:24px}#oSt.bad{color:#ff8a7e}.seg2 button{text-align:center;min-height:48px}.seg2 button:disabled{opacity:1}
+#res table{width:100%}#rList{border-collapse:collapse;font:600 20px "Saira Condensed";font-variant-numeric:tabular-nums}#rList td{padding:7px 6px}#rList td:first-child{color:var(--red);font-weight:800;width:1.6em}#rList td:nth-child(n+3){text-align:right}#rList .me{background:rgba(255,255,255,.13)}#rList tr+tr td{border-top:1px solid rgba(255,255,255,.12)}.pan a{color:#fff}
+@media(max-height:560px){.pan>div{gap:8px}#oCode{font-size:52px}}
+</style>
+<section id="online" class="pan" hidden><div>
+  <h2>Online cu prietenii</h2>
+  <div id="oA" style="display:contents"><label for="oName">Numele tău<input id="oName" maxlength="14" autocomplete="off" placeholder="Pilot"></label><button class="go" id="oNew">Creează o cameră</button><div class="row"><label for="oIn">Ai primit un cod?<input id="oIn" inputmode="numeric" maxlength="5" autocomplete="off" placeholder="5 cifre"></label><button class="alt" id="oJoin">Intră</button></div></div>
+  <div id="oB" style="display:contents" hidden><div class="row"><div><p>Codul camerei</p><div id="oCode"></div></div><button class="alt" id="oShare">Trimite linkul</button></div><ul id="oList"></ul><div class="seg seg2" id="oLaps"><button data-v="3">3 ture</button><button data-v="5">5 ture</button><button data-v="10">10 ture</button></div><div class="seg seg2" id="oCls"><button data-v="adult">60 km/h</button><button data-v="vmax">70 km/h</button></div><button class="go" id="oGo">Pornește cursa</button></div>
+  <p id="oN" hidden>Aici, în Claude, legăturile între jucători sunt blocate. Online se joacă pe site: <a href="https://eliseidura11.github.io/kart-vmax-recreat/">eliseidura11.github.io/kart-vmax-recreat</a></p>
+  <p id="oSt" role="status"></p><button class="alt" id="oBack">Înapoi la meniu</button>
+</div></section>
+<section id="res" class="pan" hidden><div><h2 id="rT"></h2><table><tbody id="rList"></tbody></table><p id="rN"></p><button class="go" id="rGo">Revanșă</button><button class="alt" id="rRoom">Înapoi în cameră</button><button class="alt" id="rOut">Ieși din cameră</button></div></section>
 
 <style>
 #hud{position:fixed;inset:0;pointer-events:none;font-family:"Saira Condensed",sans-serif;text-shadow:0 1px 5px rgba(0,0,0,.7)}
