@@ -87,7 +87,7 @@ export class Post {
 
 // Cuvântul 7: scena văzută din oglindă, cu plan apropiat oblic, ca să nu apară nimic de sub podea
 export class Mirror {
-  constructor(scale) { this.k = scale; this.rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }); this.cam = new THREE.PerspectiveCamera(); this.off = U.uRefl.value; U.uRefl.value = this.rt.texture; }
+  constructor(scale) { this.k = scale; this.rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }); this.cam = new THREE.PerspectiveCamera(); this.off = U.uRefl.value; U.uRefl.value = this.rt.texture; }
   size(w, h) { this.rt.setSize(Math.max(4, Math.round(w * this.k)), Math.max(4, Math.round(h * this.k))); }
   render(renderer, scene, camera, y) {
     const v = this.cam, p = new THREE.Vector3().setFromMatrixPosition(camera.matrixWorld), d = new THREE.Vector3(0, 0, -1).transformDirection(camera.matrixWorld), up = new THREE.Vector3(0, 1, 0).transformDirection(camera.matrixWorld); if (p.y < y + 0.02) return false;

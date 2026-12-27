@@ -54,11 +54,10 @@ const GL_REFL = /* glsl */`
   float onP = uReflOn * uW[7] * (1.0 - smoothstep(0.02, 0.16, abs(wp.y - uReflY)));
   if (onP > 0.01) {
     vec4 c0 = uReflM * vec4(wp + vec3(hN.x, 0.0, hN.z) * 0.9, 1.0); vec2 u0 = c0.xy / c0.w; float ro = material.roughness, lod = ro * 6.5, st = ro * 0.055; vec3 rf = vec3(0.0); float ws = 0.0;
-    float jt = fract(52.98 * fract(dot(gl_FragCoord.xy, vec2(0.0671, 0.00584)))) - 0.5;
-    for (int i = -2; i <= 2; i++) { float f = float(i) + jt, w = exp(-f * f * 0.3); rf += min(textureLod(uRefl, u0 + vec2(0.0, f * st), lod).rgb, vec3(9.0)) * w; ws += w; }
+    for (int i = -4; i <= 4; i++) { float f = float(i) * 0.5, w = exp(-f * f * 0.55); rf += min(textureLod(uRefl, u0 + vec2(0.0, f * st), lod).rgb, vec3(1.2)) * w; ws += w; }
     rf /= ws; float gl = 1.0 - smoothstep(0.35, 0.95, ro);
     reflectedLight.indirectSpecular = mix(reflectedLight.indirectSpecular, vec3(0.0), onP * gl); 
-    reflectedLight.indirectSpecular += rf * (F * (0.30 + gl * 1.15)) * hC * onP; ls *= 1.0 - onP * (0.35 + 0.65 * gl); }
+    reflectedLight.indirectSpecular += rf * (F * (0.30 + gl * 1.15)) * hC * onP; }
 `;
 
 export function buildTrack(scene, IMG, tier) {
@@ -109,14 +108,14 @@ export function buildTrack(scene, IMG, tier) {
       vec2 lu = vec2((sL - 5.0) / 4.6, 0.5 + d / 4.8); if (lu.x > 0.0 && lu.x < 1.0 && lu.y > 0.0 && lu.y < 1.0) { vec4 lg = texture2D(uLogo, vec2(0.0, 1.0) + vec2(lu.y, -(1.0 - lu.x)) ); c = mix(c, lg.rgb / max(lg.a, 0.01) * 0.55, lg.a * mix(1.0, wear, 0.8)); }
       c = mix(c, pc * (1.0 - 0.6 * gRub * uW[1]), pt * mix(1.0, wear, 0.85)); gGloss *= wear * (1.0 - joint);
       diffuseColor.rgb = c;`.replaceAll('HW', HW.toFixed(2)).replaceAll('LEN', LEN.toFixed(3)),
-    rough: `roughnessFactor = 0.90 - 0.30 * gRub + (fbm(wp.xz * 2.1) - 0.5) * 0.16; roughnessFactor = mix(roughnessFactor, 0.46, gKerb * 0.8); roughnessFactor = mix(roughnessFactor, 0.21 + 0.16 * fbm(wp.xz * 0.6) + gRub * 0.14, gGloss * 0.95); roughnessFactor = clamp(roughnessFactor, 0.08, 1.0);`,
+    rough: `roughnessFactor = 0.90 - 0.30 * gRub + (fbm(wp.xz * 2.1) - 0.5) * 0.16; roughnessFactor = mix(roughnessFactor, 0.46, gKerb * 0.8); roughnessFactor = mix(roughnessFactor, 0.44 + 0.10 * fbm(wp.xz * 0.6) + gRub * 0.12, gGloss * 0.95); roughnessFactor = clamp(roughnessFactor, 0.08, 1.0);`,
     nor: `{ vec2 q = wp.xz; mat2 R = mat2(0.819, 0.574, -0.574, 0.819); vec2 n1 = nxy(uAsfN, q * 0.58), n2 = nxy(uAsfN, R * q * 1.9) * R; float fade = exp(-length(vViewPosition) * 0.035);
         vec2 t = (n1 * 0.85 + n2 * 0.95 * fade) * mix(1.0, 0.045, gGloss) * (1.0 - 0.45 * gRub);
         vec2 tu = nxy(uTyre, vec2((vR.x - vQ.x) / 1.3 + 0.5, vR.y / 2.4)), td = normalize(dFdx(wp.xz) * dFdy(vR.x) - dFdy(wp.xz) * dFdx(vR.x) + 1e-9), tl = vec2(-td.y, td.x);
         if (abs(vR.x - vQ.x) < 0.65) t += (tl * tu.x + td * tu.y) * 0.55 * smoothstep(0.35, 0.8, gRub) * fade;
         t += vec2(fbm(q * 0.5) - 0.5, fbm(q * 0.5 + 31.0) - 0.5) * 0.05;
         normal = normalize(normal + (viewMatrix * vec4(t.x, 0.0, t.y, 0.0)).xyz * uW[2]); }`,
-    light: GL_REFL,
+    light: '{ float mt = mix(0.30, 1.0, 1.0 - smoothstep(0.35, 0.8, material.roughness)); reflectedLight.indirectSpecular *= mt; reflectedLight.directSpecular *= mt; ls *= mt * 0.7; }',
   });
   const rm = road.mesh(roadM); rm.name = 'asfalt'; g.add(rm);
 
@@ -161,6 +160,7 @@ export function buildTrack(scene, IMG, tier) {
   const rub = hallMat({ color: 0x141415, roughness: 0.75 }, { key: 'rub' });
   inst(new THREE.CylinderGeometry(0.075, 0.075, 0.2, 10).rotateZ(Math.PI / 2), hallMat({ color: 0x8f130c, roughness: 0.5 }, { key: 'plain' }), back, g); inst(new THREE.BoxGeometry(0.06, 0.54, 0.07).translate(0.12, 0, 0), rub, back, g);
 
+  let underM;
   // ---------- etajul: placă, laterale, grinzi, stâlpi, plasă de siguranță
   const deck = new Quads(), fasc = new Quads(), under = [], posts = [], colsD = [], beams = [], rails = new Quads();
   const W = HW + 0.42, i0 = 735, i1 = 1183;
@@ -179,9 +179,9 @@ export function buildTrack(scene, IMG, tier) {
   inst(new THREE.BoxGeometry(W * 2, 0.32, 0.14), dark, beams, g); inst(new THREE.BoxGeometry(0.05, 1.72, 0.05).translate(0, 0.86, 0), dark, posts, g);
   inst(new THREE.CylinderGeometry(0.1, 0.1, 1, 14).translate(0, 0.5, 0), dark, colsD, g);
   inst(new THREE.CylinderGeometry(0.21, 0.21, 0.9, 18).translate(0, 0.45, 0), hallMat({ color: 0xd9a400, roughness: 0.5 }, { key: 'pad', col: 'float b = step(0.5, fract((wp.y * 1.4 + (wp.x + wp.z) * 1.2))); diffuseColor.rgb = mix(vec3(0.014), diffuseColor.rgb, b) * mix(1.0, 0.6 + 0.7 * fbm(wp.xy * 7.0 + wp.z), uW[1]);' }), colsD.map(c => ({ ...c, sy: 1 })), g);
-  inst(new THREE.BoxGeometry(1.25, 0.05, 0.10), new THREE.MeshBasicMaterial({ color: new THREE.Color(8, 8.4, 9) }), under, g, m => { m.castShadow = false; });
+  inst(new THREE.BoxGeometry(1.25, 0.05, 0.10), new THREE.MeshBasicMaterial({ color: new THREE.Color(8, 8.4, 9) }), under, g, m => { m.castShadow = false; underM = m; });
   inst(new THREE.CylinderGeometry(0.3, 0.3, 0.48, 6), hallMat({ color: 0xffffff, roughness: 0.45 }, { key: 'blk', uni: { uTint: { value: new THREE.Color(1, 0.3, 0.25) } }, pars: 'uniform vec3 uTint;', light: 'reflectedLight.indirectDiffuse += alb * uW[8] * hE * (0.14 + 0.45 * pow(clamp(dot(-hV, vec3(0.0, 1.0, 0.0)) * 0.5 + 0.6, 0.0, 1.0), 3.0));' }), blocks, g);
 
   // masca etajului (pentru umbra coaptă) se desenează de sus, în hall.js
-  return { group: g, road: rm, roadM, uni, dark, alu, under, GL_FLOOR, GL_REFL, deckRange: [i0, i1] };
+  return { group: g, underM, road: rm, roadM, uni, dark, alu, under, GL_FLOOR, GL_REFL, deckRange: [i0, i1] };
 }

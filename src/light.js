@@ -100,7 +100,7 @@ export function hallMat(p, o = {}) {
         reflectedLight.indirectDiffuse += alb * vec3(0.97, 0.99, 1.03) * hE * hC * 0.42;
         reflectedLight.directDiffuse += alb * heads(wp, hN) * 0.9 * uW[10];
         vec2 ab = dfg(material.roughness, nv); vec3 F = material.specularColorBlended * ab.x + ab.y;
-        float ls = 0.0; ${o.spec === 0 ? '' : 'ls = lampSpec(wp, reflect(-hV, hN), material.roughness) * uW[3];'}
+        float ls = 0.0; vec3 hG = ${o.ground ? 'normalize(mix(wn, hN, 0.12))' : 'hN'}; ${o.spec === 0 ? '' : 'ls = lampSpec(wp, reflect(-hV, hG), material.roughness) * uW[3];'}
         ${o.light || ''}
         reflectedLight.indirectSpecular += F * ls * hC * 11.0 * vec3(0.95, 0.98, 1.04) * mix(0.35, 1.0, uW[5]);
         #if defined(USE_CLEARCOAT)

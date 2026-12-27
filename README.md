@@ -17,11 +17,11 @@ Săgeți sau WASD, Spațiu = boost, C = camera (spate, cockpit, televiziune), R 
 |---|---|---|---|
 | 1 | Zgomot procedural | petice, rosturi, praf și cauciuc depus pe asfalt | `noise.js`, `track.js` |
 | 2 | Hărți de normale | granulația asfaltului și urmele de pneuri | `noise.js`, `track.js` |
-| 3 | Rugozitate | vopsea lăcuită, plastic mat, epoxid la start | `kart.js`, `track.js` |
+| 3 | Rugozitate | vopsea lăcuită, plastic mat, asfalt mat | `kart.js`, `track.js` |
 | 4 | Ocluzie ambientală | două raze, plus umbră de contact sub fiecare pneu | `post.js`, `light.js` |
 | 5 | Lumina halei (în loc de cerul HDRI) | mediul e fotografiat din hală; tuburile LED se calculează pe pixel | `light.js`, `game.js` |
 | 6 | Umbre moi | hartă de umbre care urmează kartul | `game.js` |
-| 7 | Reflexie plană (în loc de lac) | zona de start vopsită și podeaua lustruită | `post.js`, `track.js` |
+| 7 | Reflexie plană (în loc de lac) | podeaua lustruită de lângă pistă; asfaltul rămâne mat | `post.js`, `track.js` |
 | 8 | Împrăștiere sub suprafață (în loc de zăpadă) | capacele roșii ale parapetelor și bannerele | `track.js`, `hall.js` |
 | 9 | Particule | fum, firimituri de cauciuc, scântei | `particles.js` |
 | 0 | Lumină volumetrică | farurile și lămpile, 14–30 de pași | `post.js` |

@@ -54,7 +54,7 @@ scene.environmentIntensity = 1; step('Se pregătesc materialele');
 const G = { state: 'menu', mode: 'ta', cls: 'adult', t: 0, clock: 0, cam: 0, laps: 3, n: 1, cut: true, hide: false, best: null, ord: [] };
 const ctl = { l: 0, r: 0, u: 0, d: 0, b: 0, st: 0, ts: 0, tg: 0, tb: 0, tx: 0, auto: false };
 const refs = {}; for (const c of ['adult', 'vmax']) { const r = REF_LAPS[c], sp = KART_SPECS.rsx2, line = physSpread(N, r.e, -(HW - 0.95), HW - 0.95), pmu = physSpread(N, r.p, 0.5, 1.6), pf = b => physProfile(PW, sp, line, b, 1).map((v, i) => Math.min((b ? sp.vboost : sp.vmax) + 1, v * pmu[i])); refs[c] = { line, prof: pf(false), profB: pf(true), look: r.c[0], lk: r.c[1], us: r.c[2], yd: r.c[3], b: r.b }; }
-function place(k, idx, lat, v = 0) { idx = (idx + N) % N; const s = S[idx]; Object.assign(k, { idx, d: lat, x: s.x + s.rx * lat, z: s.z + s.rz * lat, y: s.y, h: Math.atan2(s.tz, s.tx), sPos: s.s, boost: k.spec.boost, boosting: false, lap: 0, lapT: 0, last: null, bestL: null, fin: null, back: false, cp: 0, steerV: 0, steerIn: 0 }); physReset(k); if (v) { k.vx = Math.cos(k.h) * v; k.vz = Math.sin(k.h) * v; k.w = v / 0.137; k.vF = v; } k.warm = 1; k.impact = 0; k._fxImpact = 0; k.trace = []; k.ref = null; physLocate(PW, k); }
+function place(k, idx, lat, v = 0) { idx = (idx + N) % N; const s = S[idx]; Object.assign(k, { idx, d: lat, x: s.x + s.rx * lat, z: s.z + s.rz * lat, y: s.y, h: Math.atan2(s.tz, s.tx), sPos: s.s, boost: k.spec.boost, boosting: false, lap: 0, lapT: 0, last: null, bestL: null, fin: null, back: false, cp: 0, steerV: 0, steerIn: 0 }); physReset(k); if (v) { k.vx = Math.cos(k.h) * v; k.vz = Math.sin(k.h) * v; k.w = v / 0.137; k.vF = v; } k.warm = 1; k.impact = 0; k._fxImpact = 0; k.trace = []; k.ref = null; k.T = k.P = null; physLocate(PW, k); }
 function begin(mode) {
   G.mode = mode; G.n = mode === 'race' ? 6 : 1; G.clock = 0; G.cut = true; G.tour = null; snd.start(); me.trace = [];
   for (const k of K) { k.vis.group.visible = k.i < G.n; k.feel = undefined; k.drv = { ...refs[G.cls], pace: 0.70 + 0.022 * k.i }; k.avoid = 0; k.lane = (k.i % 3 - 1) * 0.35; }
@@ -86,7 +86,7 @@ function sub(dt) {
   const run = G.state === 'run'; if (run) G.clock += dt; const list = K.slice(0, G.n);
   for (const k of list) {
     let inp; const mine = k.i === 0 && k.fin == null && !G.auto;
-    if (mine) { const kb = ctl.r - ctl.l, tgt = clamp(kb || ctl.ts || ctl.st, -1, 1), rate = kb ? 5.2 : 14; k.steerIn += clamp(tgt - k.steerIn, -(Math.abs(tgt) < Math.abs(k.steerIn) ? rate * 1.7 : rate) * dt, (Math.abs(tgt) < Math.abs(k.steerIn) ? rate * 1.7 : rate) * dt); inp = { steer: k.steerIn, throttle: Math.max(ctl.u, ctl.tg), brake: Math.max(ctl.d, ctl.tb), assist: true }; k.boosting = G.cls === 'vmax' ? inp.throttle > 0 : !!(ctl.b || ctl.tx) && k.boost > 0; }
+    if (mine) { const kb = ctl.r - ctl.l, tgt = clamp(kb || ctl.ts || ctl.st, -1, 1), rate = kb ? 5.2 : 14; k.steerIn += clamp(tgt - k.steerIn, -(Math.abs(tgt) < Math.abs(k.steerIn) ? rate * 1.7 : rate) * dt, (Math.abs(tgt) < Math.abs(k.steerIn) ? rate * 1.7 : rate) * dt); inp = { steer: k.steerIn, throttle: Math.max(ctl.u, ctl.tg, ctl.tx), brake: Math.max(ctl.d, ctl.tb), assist: true }; k.boosting = G.cls === 'vmax' ? inp.throttle > 0 : !!(ctl.b || ctl.tx) && k.boost > 0; }
     else { const zb = k.drv.b.some(z => { const q = (k.sPos - z[0] + LEN) % LEN; return q < z[1]; }), bo = G.cls === 'vmax' || (zb && k.boost > 0); let slow = 1; k.want = 0;
       for (const o of list) { if (o === k) continue; const dx = o.x - k.x, dz = o.z - k.z, c = Math.cos(k.h), s = Math.sin(k.h), a = dx * c + dz * s, b = -dx * s + dz * c; if (a > 0 && a < 5.5 && Math.abs(b) < 1.5 && Math.abs(o.y - k.y) < 1) { k.want = b > 0 ? -1.5 : 1.5; if (a < 2.6 && Math.abs(b) < 1) slow = 0.86; } }
       k.avoid += clamp(k.want - k.avoid, -1.6 * dt, 1.6 * dt); inp = physDrive(PW, k, { ...k.drv, pace: k.drv.pace * slow * (k.fin != null ? 0.75 : 1) }, bo, k.lane + k.avoid); k.boosting = !!inp.boost && inp.throttle > 0.3; if (G.auto && k.i === 0) k.drv.pace = 0.93; }
@@ -147,7 +147,7 @@ function draw(dt) {
   const env = WORDS[4].on ? envHall : envFlat; if (scene.environment !== env) scene.environment = env; scene.environmentIntensity = WORDS[4].on ? 1 : 0.6;
   // umbrele urmează kartul, pe o grilă de texeli, ca să nu tremure
   const f = new THREE.Vector3(me.x, me.y, me.z); if (G.state !== 'menu' && G.cam !== 2) { f.x += Math.cos(me.h) * 13; f.z += Math.sin(me.h) * 13; } const a = Math.round(f.dot(sr) / tx) * tx - f.dot(sr), b = Math.round(f.dot(su) / tx) * tx - f.dot(su); f.addScaledVector(sr, a).addScaledVector(su, b); sun.target.position.copy(f); sun.position.copy(f).addScaledVector(SUN, 45); sun.shadow.intensity = W[6]; renderer.shadowMap.autoUpdate = W[6] > 0.01 || W[10] > 0.01;
-  renderer.info.reset(); scene.updateMatrixWorld(); U.uReflOn.value = 0; const py = me.y > 3 ? 3.6 : 0; if (W[7] > 0.01 && camera.position.y < py + 4.5) { parts.mesh.visible = false; mirror.render(renderer, scene, camera, py); }
+  renderer.info.reset(); scene.updateMatrixWorld(); U.uReflOn.value = 0; const py = me.y > 3 ? 3.6 : 0; if (W[7] > 0.01 && camera.position.y < py + 4.5) { parts.mesh.visible = false; HALL.glow.forEach(m => { m.visible = false; }); mirror.render(renderer, scene, camera, py); HALL.glow.forEach(m => { m.visible = true; }); }  // tuburile nu intră în oglindă: reflexia lor e calculată exact, deci nu pâlpâie
   parts.update(U.uTime.value); skids.update(); renderer.setRenderTarget(post.main); renderer.clear(); renderer.render(scene, camera); post.render(camera, sun, { ex: 3.7, karts: list, dt, cut: G.cut }); G.cut = false;
 }
 
@@ -192,9 +192,16 @@ let pb = []; function pad() { const p = navigator.getGamepads && [...navigator.g
 
 // ---------- bucla
 let acc = 0, slow = 0, fast = 0, cap = 1;
+// Fizica are pași ficși de 1/120 s, ecranul are ritmul lui. Desenăm kartul între ultimii doi pași, altfel imaginea tremură.
+const PH = 1 / 120, keep = k => [k.x, k.y, k.z, k.h], put = (k, a) => { [k.x, k.y, k.z, k.h] = a; };
+function advance(dt) {
+  const list = K.slice(0, G.n); for (const k of list) if (k.T) put(k, k.T);
+  acc = Math.min(acc + dt, 0.1); while (acc >= PH) { for (const k of list) k.P = keep(k); sub(PH); acc -= PH; }
+  const a = acc / PH; for (const k of list) { const T = k.T = keep(k), P = k.P; if (P) put(k, [0, 1, 2].map(i => P[i] + (T[i] - P[i]) * a).concat(P[3] + Math.atan2(Math.sin(T[3] - P[3]), Math.cos(T[3] - P[3])) * a)); }
+}
 function tick(dt) {
   pad(); if (sayT > 0 && (sayT -= dt) <= 0) $('say').classList.remove('on'); if (G.tour && (G.tour.t -= dt) <= 0) { const w = WORDS[G.tour.i++]; if (w) { flip(w, true); G.tour.t = 2.6; } else G.tour = null; } stepWords(dt);
-  if (G.state === 'run' || G.state === 'grid') { acc = Math.min(acc + dt, 0.1); while (acc >= 1 / 120) { sub(1 / 120); acc -= 1 / 120; } }
+  if (G.state === 'run' || G.state === 'grid') advance(dt);
   const list = K.filter(k => k.vis.group.visible); if (G.state !== 'pause') { for (const k of list) pose(k, dt); if (G.state === 'run') for (const k of list) effects(k, dt, U.uTime.value + dt); if (me.hitK) { snd.hit(me.hitK); C.shake = Math.min(1, C.shake + me.hitK * 0.1); me.hitK = 0; } }
   HALL.lights.forEach((m, i) => { const on = G.state === 'grid' && i < G.ln; m.color.setRGB(on ? 16 : 0.03, on ? 0.7 : 0.004, on ? 0.3 : 0.003); if (G.state === 'run' && G.clock < 2 && G.mode === 'race') m.color.setRGB(0.3, 9, 1.2); });
   cam(dt); if (G.state !== 'pause') wrongWay(dt); hud(dt); board(dt); if (G.state === 'run') snd.set(me.vF, me.thr || 0, me.sq || 0, me.boosting, dt);

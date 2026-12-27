@@ -8,7 +8,7 @@ export const WORDS = [
   w(4, '4', 'Ocluzie ambientală', 'Karturile stau grele pe pistă'),
   w(5, '5', 'Lumina halei', 'Tuburile LED luminează hala, cu umbre sub etaj'),
   w(6, '6', 'Umbre moi', 'Parapete, stâlpi și karturi lasă umbră'),
-  w(7, '7', 'Reflexie plană', 'Zona de start și podeaua oglindesc hala'),
+  w(7, '7', 'Reflexie plană', 'Podeaua lustruită de lângă pistă oglindește hala'),
   w(8, '8', 'Împrăștiere sub suprafață', 'Lumina trece prin plasticul roșu și prin bannere'),
   w(9, '9', 'Particule', 'Fum, firimituri de cauciuc, scântei'),
   w(10, '0', 'Lumină volumetrică', 'Farurile și lămpile taie aerul'),

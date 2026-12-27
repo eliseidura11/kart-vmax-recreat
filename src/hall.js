@@ -98,5 +98,5 @@ export function buildHall(scene, IMG, T) {
   g.updateMatrixWorld(true); T.group.updateMatrixWorld(true); for (const q of [g, T.group]) q.traverse(o => { o.matrixAutoUpdate = false; o.matrixWorldAutoUpdate = false; });
   // lumina de sub etaj pentru coacere
   const under = T.under.map(u => new THREE.Vector4(u.x, u.z, 0, 1.7));
-  return { group: g, tubes, lampTex, deckTex, under, lights, park, board, boardT, bounds: { X0, X1, Z0, Z1, H }, PZ, lamps };
+  return { group: g, tubes, glow: [tubes, T.underM], lampTex, deckTex, under, lights, park, board, boardT, bounds: { X0, X1, Z0, Z1, H }, PZ, lamps };
 }
