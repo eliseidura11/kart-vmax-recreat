@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="utf-8">
+<title>VMAX Test</title>
+<meta name="claude:search" content="VMAX Test: a playable 3D indoor electric karting game in the browser, on a two-level 637 m track in a dark hall with LED tubes. The player races a clock or five computer karts, and switches twelve graphics techniques (noise, normal maps, shadows, reflections, volumetric light, motion blur, color grade) on and off while driving. Realistic racing simulator, three.js. In Romanian.">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<style>
+@font-face{font-family:"Krona One";src:url(assets/fonts/krona-one-latin-ext-400-normal.woff2) format("woff2");unicode-range:U+0100-02BA}
+@font-face{font-family:"Krona One";src:url(assets/fonts/krona-one-latin-400-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+2010-2027}
+@font-face{font-family:"Saira";font-weight:500;src:url(assets/fonts/saira-latin-ext-500-normal.woff2) format("woff2");unicode-range:U+0100-02BA}
+@font-face{font-family:"Saira";font-weight:500;src:url(assets/fonts/saira-latin-500-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+2010-2027,U+2212}
+@font-face{font-family:"Saira Condensed";font-weight:600;src:url(assets/fonts/saira-condensed-latin-ext-600-normal.woff2) format("woff2");unicode-range:U+0100-02BA}
+@font-face{font-family:"Saira Condensed";font-weight:600;src:url(assets/fonts/saira-condensed-latin-600-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+2010-2027,U+2212}
+@font-face{font-family:"Saira Condensed";font-weight:800;src:url(assets/fonts/saira-condensed-latin-ext-800-normal.woff2) format("woff2");unicode-range:U+0100-02BA}
+@font-face{font-family:"Saira Condensed";font-weight:800;src:url(assets/fonts/saira-condensed-latin-800-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+2010-2027,U+2212}
+:root{color-scheme:dark;--red:#e0140c;--ink:#f3f1ec;--dim:#a9a7a2;--bg:#0a0a0b;--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px);--sb:env(safe-area-inset-bottom,0px);--st:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.45 Saira,system-ui,sans-serif;overflow:hidden;overscroll-behavior:none;user-select:none;-webkit-user-select:none}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+button{font:600 18px/1.1 "Saira Condensed",sans-serif;color:inherit;background:none;border:0;cursor:pointer;min-height:44px;touch-action:manipulation}
+button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="Jocul VMAX Test"></canvas>
+
+<style>
+#load{position:fixed;inset:0;display:grid;place-content:center;gap:18px;text-align:center;background:var(--bg);z-index:9;transition:opacity .6s;padding:24px}
+#load.off{opacity:0;pointer-events:none}
+.logo{font:400 clamp(30px,6vw,54px)/1 "Krona One",sans-serif;letter-spacing:-.03em;transform:skewX(-12deg)}.logo b{font-weight:400;color:var(--red)}
+#bar{height:4px;width:min(320px,70vw);background:#26262a;margin:auto}#bar i{display:block;height:100%;width:4%;background:var(--red);transition:width .3s}
+#lt{color:var(--dim);max-width:44ch}
+</style>
+<div id="load"><div class="logo"><b>V</b>MAX TEST</div><div id="bar"><i></i></div><div id="lt">Se încarcă hala</div></div>
+
+<style>
+#menu{position:fixed;inset:0 auto 0 0;width:min(430px,100%);padding:calc(26px + var(--st)) 26px calc(22px + var(--sb)) calc(30px + var(--sl));display:flex;flex-direction:column;gap:18px;overflow-y:auto;background:linear-gradient(90deg,rgba(8,8,9,.93) 55%,rgba(8,8,9,0))}
+#menu h1{margin:0}#menu p{margin:0;color:#c9c7c1;max-width:34ch}
+.seg{display:flex;gap:2px}.seg button{flex:1;background:rgba(255,255,255,.09);padding:9px 12px;text-align:left}.seg button small{display:block;font:500 13px/1.3 Saira;color:var(--dim)}.seg button b{font-size:28px;font-weight:800}.seg button[aria-pressed=true]{background:var(--ink);color:#111}.seg button[aria-pressed=true] small{color:#55534e}
+.go{background:var(--red);font-size:25px;font-weight:800;padding:14px 20px;text-align:left;clip-path:polygon(0 0,100% 0,calc(100% - 14px) 100%,0 100%)}.go:hover{background:#ff2318}
+.alt{background:rgba(255,255,255,.12);font-size:20px;padding:11px 20px;text-align:left;clip-path:polygon(0 0,100% 0,calc(100% - 11px) 100%,0 100%)}.alt:hover{background:rgba(255,255,255,.22)}
+.keys{font-size:14px;color:var(--dim);display:grid;grid-template-columns:auto 1fr;gap:3px 14px}.keys b{color:var(--ink);font-weight:500}
+#best{font:600 18px "Saira Condensed"}
+@media(max-height:560px){#menu{gap:10px;padding-top:calc(12px + var(--st));padding-bottom:12px}#menu .logo{font-size:26px}.keys,#menu p{display:none}.go{padding:9px 18px;min-height:46px}.alt{padding:8px 18px}.seg button b{font-size:22px}}
+@media(pointer:coarse){.keys{display:none}}
+@media(orientation:portrait) and (max-width:700px){#menu{inset:auto 0 0 0;background:linear-gradient(0deg,rgba(8,8,9,.95) 65%,rgba(8,8,9,0));padding-top:70px;padding-right:20px;padding-left:20px}}
+</style>
+<section id="menu" hidden>
+  <h1 class="logo"><b>V</b>MAX TEST</h1>
+  <p>Traseul real de la VMAX Titan, refăcut de la zero cu 12 tehnici de grafică.</p>
+  <div class="seg" id="cls"><button id="cAdult" data-c="adult" aria-pressed="true"><b>60</b> km/h<small>Adult, boost 6 s pe tur</small></button><button id="cVmax" data-c="vmax" aria-pressed="false"><b>70</b> km/h<small>VMAX, boost permanent</small></button></div>
+  <button class="go" id="bTA">Contra cronometru</button>
+  <button class="alt" id="bRace">Cursă cu 5 karturi, 3 ture</button>
+  <button class="alt" id="bWords">Cele 12 tehnici</button>
+  <div id="best"></div>
+  <div class="keys"><b>Săgeți / WASD</b><span>condus</span><b>Spațiu</b><span>boost</span><b>C</b><span>camera</span><b>R</b><span>reluare</span><b>1–9, 0, -, =</b><span>tehnicile</span><b>H / P</b><span>ascunde interfața / pauză</span></div>
+</section>
+
+<style>
+#hud{position:fixed;inset:0;pointer-events:none;font-family:"Saira Condensed",sans-serif;text-shadow:0 1px 5px rgba(0,0,0,.7)}
+#tm{position:absolute;top:calc(16px + var(--st));left:0;right:0;text-align:center}#now{font:800 clamp(32px,5vw,52px)/1 "Saira Condensed";font-variant-numeric:tabular-nums}#dl{font:800 21px/1.3 "Saira Condensed";min-height:28px;font-variant-numeric:tabular-nums}
+#laps{position:absolute;top:calc(18px + var(--st));left:calc(22px + var(--sl));font-weight:600;font-size:18px;line-height:1.35;font-variant-numeric:tabular-nums}#laps b{font-weight:800;font-size:27px}
+#map{position:absolute;top:calc(64px + var(--st));right:calc(18px + var(--sr));width:clamp(84px,12vw,150px);aspect-ratio:55/86}
+#spd{position:absolute;right:calc(26px + var(--sr));bottom:calc(22px + var(--sb));text-align:right}#kmh{font:800 clamp(56px,9vw,98px)/.8 "Saira Condensed";font-variant-numeric:tabular-nums}#spd span{font-size:18px;font-weight:600}
+#bst{display:flex;gap:4px;justify-content:flex-end;margin-top:12px}#bst i{width:26px;height:8px;background:rgba(255,255,255,.2);transform:skewX(-20deg);position:relative;overflow:hidden}#bst i::after{content:"";position:absolute;inset:0;background:#3fb0ff;transform:scaleX(var(--f,1));transform-origin:left}
+#big{position:absolute;top:27%;left:0;right:0;text-align:center;font:800 clamp(34px,6vw,64px)/1.1 "Saira Condensed"}#big small{display:block;font-size:.42em;font-weight:600}
+@media(pointer:coarse){#spd{right:0;left:0;bottom:calc(12px + var(--sb));text-align:center}#kmh{font-size:clamp(46px,8vw,64px)}#bst{justify-content:center;margin-top:8px}#map{left:calc(20px + var(--sl));right:auto;top:calc(130px + var(--st));width:74px}.wo #laps,.wo #map,.wo #knob{visibility:hidden}}
+@media(pointer:coarse) and (orientation:portrait){#tm{top:calc(66px + var(--st))}#spd{bottom:calc(8px + var(--sb))}#knob{bottom:calc(96px + var(--sb))!important}#tb{bottom:calc(96px + var(--sb))!important}#tx{bottom:calc(196px + var(--sb))!important}#tg{bottom:calc(140px + var(--sb))!important}#laps{font-size:16px}}
+#top{position:fixed;top:calc(12px + var(--st));right:calc(12px + var(--sr));display:flex;gap:6px}#top button{background:rgba(12,12,13,.62);padding:0 14px}
+</style>
+<div id="hud" hidden>
+  <div id="laps"></div><div id="tm"><div id="now">0.000</div><div id="dl"></div></div><canvas id="map" width="220" height="344"></canvas>
+  <div id="spd"><div id="kmh">0</div><span>km/h</span><div id="bst"></div></div><div id="big"></div>
+</div>
+<div id="top" hidden><button id="bCam">Cameră</button><button id="bW">12 tehnici</button><button id="bP">Pauză</button></div>
+
+<style>
+#words{position:fixed;left:calc(18px + var(--sl));bottom:calc(18px + var(--sb));width:min(330px,calc(100vw - 36px));background:rgba(10,10,11,.86);padding:10px;max-height:min(74vh,calc(100vh - 90px));overflow-y:auto}
+#words .hd{display:flex;gap:6px;margin-bottom:6px}#words .hd button{flex:1;background:rgba(255,255,255,.1);font-size:16px}
+#wl button{display:grid;grid-template-columns:28px 1fr 34px;gap:8px;align-items:center;width:100%;text-align:left;padding:3px 6px;min-height:36px;font-size:17px}
+#wl button:hover{background:rgba(255,255,255,.08)}#wl kbd{font:800 17px "Saira Condensed";color:var(--red);text-align:center}
+#wl i{width:34px;height:16px;background:#3a3a3f;position:relative;transform:skewX(-14deg);transition:background .15s}#wl i::after{content:"";position:absolute;top:2px;left:2px;width:13px;height:12px;background:#d8d6d0;transition:left .15s}#wl [aria-pressed=true] i{background:var(--red)}#wl [aria-pressed=true] i::after{left:19px;background:#fff}
+#wl [aria-pressed=false]{color:#8e8c87}
+#say{position:fixed;left:0;right:0;bottom:calc(8% + var(--sb));text-align:center;font:800 clamp(24px,4vw,42px)/1.1 "Saira Condensed";text-shadow:0 2px 10px #000;pointer-events:none;opacity:0;transition:opacity .25s}#say.on{opacity:1}#say small{display:block;font:500 clamp(15px,1.8vw,19px)/1.4 Saira}
+@media(pointer:coarse){#wl button{min-height:44px}}
+#pause{position:fixed;inset:0;display:grid;place-content:center;gap:10px;background:rgba(6,6,7,.72)}#pause h2{margin:0 0 8px;font:400 28px "Krona One"}#pause button{width:min(300px,80vw)}
+#touch{position:fixed;inset:0;pointer-events:none}#touch>*{position:absolute;pointer-events:auto;touch-action:none}#zs{left:0;top:22%;bottom:0;width:48%}#knob{width:104px;height:104px;border:2px solid rgba(255,255,255,.4);left:calc(38px + var(--sl));bottom:calc(30px + var(--sb));border-radius:50%;pointer-events:none!important}#knob i{position:absolute;inset:28px;background:rgba(255,255,255,.65);border-radius:50%}
+#touch button{border-radius:50%;background:rgba(14,14,15,.55);border:2px solid rgba(255,255,255,.4);font-size:17px}#tg{width:104px;height:104px;right:calc(24px + var(--sr));bottom:calc(120px + var(--sb))}#tb{width:84px;height:84px;right:calc(142px + var(--sr));bottom:calc(74px + var(--sb))}#tx{width:74px;height:74px;right:calc(134px + var(--sr));bottom:calc(170px + var(--sb));border-color:#3fb0ff!important}#touch button.on{background:rgba(224,20,12,.75)}
+</style>
+<div id="touch" hidden><div id="zs"></div><div id="knob"><i></i></div><button id="tg">Gaz</button><button id="tb">Frână</button><button id="tx">Boost</button></div>
+<aside id="words" hidden><div class="hd"><button id="wAll">Toate</button><button id="wNone">Niciuna</button><button id="wPlay">Pe rând</button></div><div id="wl"></div></aside>
+<div id="say" role="status"></div>
+<div id="pause" hidden><h2>Pauză</h2><button class="go" id="pGo">Continuă</button><button class="alt" id="pRe">Reia de la start</button><button class="alt" id="pSnd">Sunet: pornit</button><button class="alt" id="pMenu">Meniu</button></div>
+
+<script>addEventListener('error',e=>{const l=document.getElementById('lt');if(l&&!window.__gata)l.textContent='Jocul nu a pornit: '+(e.message||'un fișier nu s-a încărcat')+'. Reîncarcă pagina.'},true);addEventListener('unhandledrejection',e=>{const l=document.getElementById('lt');if(l&&!window.__gata)l.textContent='Jocul nu a pornit: '+(e.reason&&e.reason.message||e.reason)});</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.185.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.185.0/examples/jsm/"}}</script>
+<script type="module" src="src/game.js"></script>
+</body>
+</html>
