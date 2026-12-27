@@ -7,7 +7,8 @@ import { canvas, tex } from './noise.js';
 const A = { lod: {}, pil: null, T: {} };
 const GL_OBJ = 'varying vec3 vO; varying vec3 vON;\n';
 export async function loadKarts(base, hi, step) {
-  const L = new GLTFLoader(), get = async f => { const g = await L.loadAsync(base + f), P = {}; g.scene.updateMatrixWorld(true); g.scene.traverse(o => { if (o.isMesh) P[o.name] = { geo: o.geometry, pos: o.position.clone(), mat: o.material }; }); step(); return P; };
+  // texturile din GLB trec prin <img>, nu prin fetch(blob:), pe care unele pagini găzduite îl blochează
+  const L = new GLTFLoader().register(p => { p.textureLoader = new THREE.TextureLoader(p.options.manager); return { name: 'img' }; }), get = async f => { const g = await L.loadAsync(base + f), P = {}; g.scene.updateMatrixWorld(true); g.scene.traverse(o => { if (o.isMesh) P[o.name] = { geo: o.geometry, pos: o.position.clone(), mat: o.material }; }); step(); return P; };
   const tl = new THREE.TextureLoader(), T = async (k, f, srgb) => { const t = await tl.loadAsync(base + f); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; A.T[k] = { value: t }; };
   const [far, near, bin] = await Promise.all([get('rsx2_lod2.glb'), hi ? get('rsx2_lod0.glb') : null, fetch(base + 'pilot.bin').then(r => { if (!r.ok) throw new Error('pilot.bin ' + r.status); return r.arrayBuffer(); }).then(b => (step(), b)),
     T('uTw', 'twill.jpg', 1), T('uTwN', 'twill_n.jpg'), T('uTwR', 'twill_r.jpg'), T('uWv', 'weave.png'), T('uMk', 'marks.jpg', 1), T('uMkN', 'marks_n.jpg')]);
