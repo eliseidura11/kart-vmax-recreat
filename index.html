@@ -69,12 +69,14 @@ button:focus-visible{outline:2px solid #fff;outline-offset:2px}
 #big{position:absolute;top:27%;left:0;right:0;text-align:center;font:800 clamp(34px,6vw,64px)/1.1 "Saira Condensed"}#big small{display:block;font-size:.42em;font-weight:600}
 @media(pointer:coarse){#spd{right:0;left:0;bottom:calc(12px + var(--sb));text-align:center}#kmh{font-size:clamp(46px,8vw,64px)}#bst{justify-content:center;margin-top:8px}#map{left:calc(20px + var(--sl));right:auto;top:calc(130px + var(--st));width:74px}.wo #laps,.wo #map,.wo #knob{visibility:hidden}}
 @media(pointer:coarse) and (orientation:portrait){#tm{top:calc(66px + var(--st))}#spd{bottom:calc(8px + var(--sb))}#knob{bottom:calc(96px + var(--sb))!important}#tb{bottom:calc(96px + var(--sb))!important}#tx{bottom:calc(196px + var(--sb))!important}#tg{bottom:calc(140px + var(--sb))!important}#laps{font-size:16px}}
+#wrong{position:fixed;left:50%;top:25%;transform:translateX(-50%);display:flex;align-items:center;gap:16px;background:var(--red);color:#fff;padding:12px 24px 12px 18px;pointer-events:none;white-space:nowrap;animation:ww .55s ease-in-out infinite alternate}#wrong svg{width:52px;height:52px;flex:none}#wrong b{display:block;font:800 clamp(30px,5vw,48px)/1 "Saira Condensed"}#wrong span{font:600 clamp(17px,2vw,21px)/1.2 "Saira Condensed"}@keyframes ww{to{background:#8e0b06}}
 #top{position:fixed;top:calc(12px + var(--st));right:calc(12px + var(--sr));display:flex;gap:6px}#top button{background:rgba(12,12,13,.62);padding:0 14px}
 </style>
 <div id="hud" hidden>
   <div id="laps"></div><div id="tm"><div id="now">0.000</div><div id="dl"></div></div><canvas id="map" width="220" height="344"></canvas>
   <div id="spd"><div id="kmh">0</div><span>km/h</span><div id="bst"></div></div><div id="big"></div>
 </div>
+<div id="wrong" role="alert" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="M6 21V10a5.5 5.5 0 0 1 11 0v7M12 13l5 5 5-5"/></svg><div><b>Sens greșit</b><span>Întoarce kartul</span></div></div>
 <div id="top" hidden><button id="bCam">Cameră</button><button id="bW">12 tehnici</button><button id="bP">Pauză</button></div>
 
 <style>

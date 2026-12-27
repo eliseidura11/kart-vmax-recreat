@@ -54,7 +54,7 @@ scene.environmentIntensity = 1; step('Se pregătesc materialele');
 const G = { state: 'menu', mode: 'ta', cls: 'adult', t: 0, clock: 0, cam: 0, laps: 3, n: 1, cut: true, hide: false, best: null, ord: [] };
 const ctl = { l: 0, r: 0, u: 0, d: 0, b: 0, st: 0, ts: 0, tg: 0, tb: 0, tx: 0, auto: false };
 const refs = {}; for (const c of ['adult', 'vmax']) { const r = REF_LAPS[c], sp = KART_SPECS.rsx2, line = physSpread(N, r.e, -(HW - 0.95), HW - 0.95), pmu = physSpread(N, r.p, 0.5, 1.6), pf = b => physProfile(PW, sp, line, b, 1).map((v, i) => Math.min((b ? sp.vboost : sp.vmax) + 1, v * pmu[i])); refs[c] = { line, prof: pf(false), profB: pf(true), look: r.c[0], lk: r.c[1], us: r.c[2], yd: r.c[3], b: r.b }; }
-function place(k, idx, lat, v = 0) { idx = (idx + N) % N; const s = S[idx]; Object.assign(k, { idx, d: lat, x: s.x + s.rx * lat, z: s.z + s.rz * lat, y: s.y, h: Math.atan2(s.tz, s.tx), sPos: s.s, boost: k.spec.boost, boosting: false, lap: 0, lapT: 0, last: null, bestL: null, fin: null, wrong: 0, steerV: 0, steerIn: 0 }); physReset(k); if (v) { k.vx = Math.cos(k.h) * v; k.vz = Math.sin(k.h) * v; k.w = v / 0.137; k.vF = v; } k.warm = 1; k.impact = 0; k._fxImpact = 0; k.trace = []; k.ref = null; physLocate(PW, k); }
+function place(k, idx, lat, v = 0) { idx = (idx + N) % N; const s = S[idx]; Object.assign(k, { idx, d: lat, x: s.x + s.rx * lat, z: s.z + s.rz * lat, y: s.y, h: Math.atan2(s.tz, s.tx), sPos: s.s, boost: k.spec.boost, boosting: false, lap: 0, lapT: 0, last: null, bestL: null, fin: null, back: false, cp: 0, steerV: 0, steerIn: 0 }); physReset(k); if (v) { k.vx = Math.cos(k.h) * v; k.vz = Math.sin(k.h) * v; k.w = v / 0.137; k.vF = v; } k.warm = 1; k.impact = 0; k._fxImpact = 0; k.trace = []; k.ref = null; physLocate(PW, k); }
 function begin(mode) {
   G.mode = mode; G.n = mode === 'race' ? 6 : 1; G.clock = 0; G.cut = true; G.tour = null; snd.start(); me.trace = [];
   for (const k of K) { k.vis.group.visible = k.i < G.n; k.feel = undefined; k.drv = { ...refs[G.cls], pace: 0.70 + 0.022 * k.i }; k.avoid = 0; k.lane = (k.i % 3 - 1) * 0.35; }
@@ -73,11 +73,14 @@ function lapsHud() { const L = $('laps'); L.textContent = ''; const row = (a, b,
 
 // ---------- un pas de fizică
 function crossed(k, s0, s1, dt) { // trecerea liniei, cu timpul interpolat
-  if (s0 > LEN * 0.8 && s1 < LEN * 0.2) { const f = (LEN - s0) / (LEN - s0 + s1), t = G.clock - dt * (1 - f); k.lap++; if (k.lap > 0) lapDone(k, t - k.t0); k.t0 = t; k.boost = k.spec.boost; if (k.i === 0) { me.trace = []; lapsHud(); } } else if (s0 < LEN * 0.2 && s1 > LEN * 0.8) k.lap--; }
+  if (s0 > LEN * 0.8 && s1 < LEN * 0.2) { const f = (LEN - s0) / (LEN - s0 + s1), t = G.clock - dt * (1 - f); if (k.back) { k.back = false; k.cp = 0; return; } if (k.lap >= 0 && k.cp < 2) return; k.lap++; k.cp = 0; if (k.lap > 0) lapDone(k, t - k.t0); k.t0 = t; k.boost = k.spec.boost; if (k.i === 0) { me.trace = []; lapsHud(); } } else if (s0 < LEN * 0.2 && s1 > LEN * 0.8) { if (k.lap >= 0) k.back = true; }
+  // puncte de control: un tur contează doar dacă ai trecut pe rând prin ele, nu dacă dai înapoi peste linie
+  const f = s1 / LEN; if (k.cp === 0 && f > 0.30 && f < 0.42) k.cp = 1; else if (k.cp === 1 && f > 0.62 && f < 0.74) k.cp = 2; }
 function lapDone(k, t) { k.last = t; k.bestL = Math.min(k.bestL ?? 1e9, t);
   if (k.i === 0) { const old = G.best; if (!old || t < old.t) { G.best = { t, tr: me.trace.slice() }; store.set('best.' + G.cls, G.best); big(fmt(t), old ? 'record, cu ' + (old.t - t).toFixed(3) + ' s mai bun' : (medal(t) ? 'medalie de ' + medal(t).toLowerCase() : 'primul timp'), 2.6); } else big(fmt(t), '+' + (t - old.t).toFixed(3) + ' s', 2); me.ref = G.best.tr; }
   if (G.mode === 'race' && k.lap >= G.laps && k.fin == null) { k.fin = G.clock; if (k.i === 0) { rank(); const p = G.ord.indexOf(me) + 1; big(p === 1 ? 'Ai câștigat' : 'Locul ' + p, 'cel mai bun tur ' + fmt(me.bestL), 6); } } }
-function rank() { G.ord = K.slice(0, G.n).sort((a, b) => (a.fin ?? 1e9) - (b.fin ?? 1e9) || (b.lap * LEN + b.sPos) - (a.lap * LEN + a.sPos)); }
+const prog = k => (k.lap - (k.back ? 1 : 0)) * LEN + k.sPos;
+function rank() { G.ord = K.slice(0, G.n).sort((a, b) => (a.fin ?? 1e9) - (b.fin ?? 1e9) || prog(b) - prog(a)); }
 function sub(dt) {
   if (G.state === 'grid') { G.lt += dt; const n = Math.min(5, Math.floor(G.lt / 0.75)); if (n !== G.ln) { G.ln = n; if (n) snd.beep(520); } if (G.lt > 5 * 0.75 + 0.9 + (G.rnd ??= Math.random())) { G.state = 'run'; G.ln = 0; G.rnd = undefined; snd.beep(1040, 0.4); big('Start', '', 1); for (const k of K) { k.t0 = G.clock; } } }
   const run = G.state === 'run'; if (run) G.clock += dt; const list = K.slice(0, G.n);
@@ -148,6 +151,14 @@ function draw(dt) {
   parts.update(U.uTime.value); skids.update(); renderer.setRenderTarget(post.main); renderer.clear(); renderer.render(scene, camera); post.render(camera, sun, { ex: 3.7, karts: list, dt, cut: G.cut }); G.cut = false;
 }
 
+// ---------- sensul de mers: kartul stă cu fața invers față de pistă
+let wrongT = 0, wrongOn = false, wrongB = 0;
+function wrongWay(dt) {
+  const s = S[me.idx], c = Math.cos(me.h) * s.tx + Math.sin(me.h) * s.tz, bad = G.state === 'run' && me.fin == null && c < (wrongOn ? 0.1 : -0.25);
+  wrongT = bad ? wrongT + dt : 0; const on = wrongT > 0.45 && G.state === 'run'; if (on !== wrongOn) { wrongOn = on; wrongB = 0; show('wrong', on); }
+  if (on && (wrongB -= dt) <= 0) { snd.beep(330, 0.22); wrongB = 1.1; }
+}
+
 // ---------- afișajul
 const mc = $('map').getContext('2d'), B = HALL.bounds, mp = (x, z) => [(x + 29.5) / 60 * 220, (z + 46) / 91 * 344]; const mbg = document.createElement('canvas'); mbg.width = 220; mbg.height = 344; { const g = mbg.getContext('2d'); g.lineJoin = 'round'; for (const [w, c] of [[13, 'rgba(0,0,0,.55)'], [7, '#d9d7d1']]) for (const up of [0, 1]) { g.strokeStyle = up && w === 7 ? '#fff' : c; g.lineWidth = w; let on = false; g.beginPath(); for (let i = 0; i <= N; i++) { const s = S[i % N], u = s.y > 1.6; if (u != up) { on = false; continue; } const p = mp(s.x, s.z); on ? g.lineTo(...p) : g.moveTo(...p); on = true; } g.stroke(); } const p = mp(S[0].x, S[0].z); g.fillStyle = '#e0140c'; g.fillRect(p[0] - 2, p[1] - 9, 4, 18); }
 $('bst').append(...Array.from({ length: 6 }, () => document.createElement('i'))); let hudT = 0;
@@ -186,7 +197,7 @@ function tick(dt) {
   if (G.state === 'run' || G.state === 'grid') { acc = Math.min(acc + dt, 0.1); while (acc >= 1 / 120) { sub(1 / 120); acc -= 1 / 120; } }
   const list = K.filter(k => k.vis.group.visible); if (G.state !== 'pause') { for (const k of list) pose(k, dt); if (G.state === 'run') for (const k of list) effects(k, dt, U.uTime.value + dt); if (me.hitK) { snd.hit(me.hitK); C.shake = Math.min(1, C.shake + me.hitK * 0.1); me.hitK = 0; } }
   HALL.lights.forEach((m, i) => { const on = G.state === 'grid' && i < G.ln; m.color.setRGB(on ? 16 : 0.03, on ? 0.7 : 0.004, on ? 0.3 : 0.003); if (G.state === 'run' && G.clock < 2 && G.mode === 'race') m.color.setRGB(0.3, 9, 1.2); });
-  cam(dt); hud(dt); board(dt); if (G.state === 'run') snd.set(me.vF, me.thr || 0, me.sq || 0, me.boosting, dt);
+  cam(dt); if (G.state !== 'pause') wrongWay(dt); hud(dt); board(dt); if (G.state === 'run') snd.set(me.vF, me.thr || 0, me.sq || 0, me.boosting, dt);
 }
 function adapt(dt) { // rezoluția se potrivește singură cu placa video
   if (dt > 0.2 || document.hidden) return; slow = slow * 0.96 + (dt > 1 / 48 ? 0.04 : 0); if (slow > 0.6 && scale > 0.5) { cap = scale; scale *= 0.87; slow = 0; fast = 0; resize(); } else if (dt < 1 / 56) { fast += dt; if (fast > 9 && scale < Math.min(1, cap * 0.95)) { scale = Math.min(1, scale * 1.07); fast = 0; resize(); } } else fast = Math.max(0, fast - dt * 3); }
