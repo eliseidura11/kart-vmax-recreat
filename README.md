@@ -26,16 +26,16 @@ Până la 8 piloți, fără cont. Unul apasă „Online cu prietenii”, creeaz�
 |---|---|---|---|
 | 1 | Zgomot procedural | petice, rosturi, praf și cauciuc depus pe asfalt | `noise.js`, `track.js` |
 | 2 | Hărți de normale | granulația asfaltului și urmele de pneuri | `noise.js`, `track.js` |
-| 3 | Rugozitate | vopsea lăcuită, plastic mat, asfalt mat | `kart.js`, `track.js` |
+| 3 | Rugozitate | vopsea lăcuită, plastic mat, asfalt lustruit: dârele lungi ale lămpilor sunt calculate pe pixel | `kart.js`, `light.js` |
 | 4 | Ocluzie ambientală | două raze, plus umbră de contact sub fiecare pneu | `post.js`, `light.js` |
-| 5 | Lumina halei (în loc de cerul HDRI) | mediul e fotografiat din hală; tuburile LED se calculează pe pixel | `light.js`, `game.js` |
+| 5 | Lumina halei (în loc de cerul HDRI) | mediul e fotografiat din hală; lămpile LED se calculează pe pixel | `light.js`, `game.js` |
 | 6 | Umbre moi | hartă de umbre care urmează kartul | `game.js` |
-| 7 | Reflexie plană (în loc de lac) | podeaua lustruită de lângă pistă; asfaltul rămâne mat | `post.js`, `track.js` |
+| 7 | Reflexie plană (în loc de lac) | podeaua lustruită de lângă pistă; pe asfalt lucesc doar lămpile | `post.js`, `track.js` |
 | 8 | Împrăștiere sub suprafață (în loc de zăpadă) | capacele roșii ale parapetelor și bannerele | `track.js`, `hall.js` |
 | 9 | Particule | fum, firimituri de cauciuc, scântei | `particles.js` |
 | 0 | Lumină volumetrică | farurile și lămpile, 14–30 de pași | `post.js` |
 | - | Neclaritate de mișcare | 16 mostre, karturile tratate separat | `post.js` |
-| = | Gradare de culoare | ACES, bloom, nuanțe, vignetă, granulație | `post.js` |
+| = | Gradare de culoare | AgX, bloom, nuanțe, vignetă, granulație | `post.js` |
 
 `?q=high`, `?q=mid` sau `?q=low` în adresă forțează nivelul de calitate; altfel se alege singur, iar rezoluția se potrivește din mers.
 

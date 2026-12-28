@@ -16,12 +16,12 @@ export function buildHall(scene, IMG, T) {
   LG.nx = Math.floor((W - 4) / LG.px) + 1; LG.nz = Math.floor((D - 4) / LG.pz) + 1; LG.x0 = X0 + (W - (LG.nx - 1) * LG.px) / 2; LG.z0 = Z0 + (D - (LG.nz - 1) * LG.pz) / 2;
   U.uLG.value.set(LG.x0, LG.z0, LG.y, 0); U.uLH.value.set(LG.px, LG.pz, LG.nx, LG.nz);
   const on = new Uint8Array(LG.nx * LG.nz * 4), lamps = [], r = rng(4);
-  for (let j = 0; j < LG.nz; j++) for (let i = 0; i < LG.nx; i++) { const x = LG.x0 + i * LG.px, z = LG.z0 + j * LG.pz, near = roadDist(x, z) < HW + 3.5 || (z > PZ - 3 && Math.abs(x + 2) < 26); const q = r(); let v = near ? (q < 0.07 ? 0.12 : 0.78 + 0.22 * r()) : 0; on[(j * LG.nx + i) * 4] = v * 255; if (v) lamps.push({ x, y: LG.y, z, v }); }
+  for (let j = 0; j < LG.nz; j++) for (let i = 0; i < LG.nx; i++) { const x = LG.x0 + i * LG.px, z = LG.z0 + j * LG.pz, near = roadDist(x, z) < HW + 3.5 || (z > PZ - 3 && Math.abs(x + 2) < 26); const q = r(); let v = near ? (q < 0.16 ? 0 : 0.78 + 0.22 * r()) : 0; on[(j * LG.nx + i) * 4] = v * 255; if (v) lamps.push({ x, y: LG.y, z, v }); }
   const lampTex = new THREE.DataTexture(on, LG.nx, LG.nz); lampTex.needsUpdate = true; U.uLamp.value = lampTex;
-  const tubeM = new THREE.MeshBasicMaterial({ color: 0xffffff }); const tubes = inst(new THREE.CapsuleGeometry(0.034, LG.hl * 2 - 0.07, 4, 8).rotateZ(Math.PI / 2), tubeM, lamps, g, m => { m.castShadow = m.receiveShadow = false; });
+  const tubeM = new THREE.MeshBasicMaterial({ color: 0xffffff }); const tubes = inst(Box(LG.hl * 2, 0.035, LG.hw * 2), tubeM, lamps, g, m => { m.castShadow = m.receiveShadow = false; });
   lamps.forEach((l, i) => tubes.setColorAt(i, new THREE.Color(13.5 * l.v, 14 * l.v, 14.8 * l.v))); tubes.name = 'tuburi';
   const housing = hallMat({ color: 0x0c0c0d, roughness: 0.5 }, { key: 'plain' });
-  inst(Box(LG.hl * 2 + 0.1, 0.05, 0.13), housing, lamps.map(l => ({ ...l, y: LG.y + 0.065 })), g, m => { m.castShadow = false; });
+  inst(Box(LG.hl * 2 + 0.08, 0.06, LG.hw * 2 + 0.07), housing, lamps.map(l => ({ ...l, y: LG.y + 0.065 })), g, m => { m.castShadow = false; });
 
   // ---------- masca etajului, văzută de sus
   const deckC = canvas(400, 560, (c, w, h) => { c.fillStyle = '#000'; c.fillRect(0, 0, w, h); c.strokeStyle = '#fff'; c.lineWidth = (HW * 2 + 0.8) / W * w; c.lineJoin = 'round'; c.beginPath(); for (let i = 768; i < 1100; i++) c.lineTo((S[i].x - X0) / W * w, (S[i].z - Z0) / D * h); c.stroke(); });
@@ -29,16 +29,16 @@ export function buildHall(scene, IMG, T) {
 
   // ---------- podeaua: beton sclivisit, cu luciu
   const floorM = hallMat({ roughness: 0.3 }, { key: 'floor', ground: true, uni: T.uni, vpars: 'varying vec4 vR; varying vec3 vQ;\n', vert: 'vR = vec4(0.0); vQ = vec3(0.0);', pars: T.GL_FLOOR,
-    col: `vec2 q = wp.xz; float t = texture2D(uCon, q * 0.13).g * 0.6 + texture2D(uCon, q.yx * 0.31 + 0.4).g * 0.4, m = fbm(q * 0.4); float v = 0.012 + t * 0.32 * (0.5 + m); vec2 j = abs(fract(q / 5.0) - 0.5) * 5.0; v *= 1.0 - 0.7 * (1.0 - smoothstep(0.006, 0.02, 2.5 - max(j.x, j.y))); diffuseColor.rgb = mix(vec3(0.05), vec3(v, v, v * 1.03), uW[1]);`,
+    col: `vec2 q = wp.xz; float t = texture2D(uCon, q * 0.13).g * 0.6 + texture2D(uCon, q.yx * 0.31 + 0.4).g * 0.4, m = fbm(q * 0.4); float v = 0.012 + t * 0.32 * (0.5 + m); vec2 j = abs(fract(q / 5.0) - 0.5) * 5.0; v *= 1.0 - 0.7 * (1.0 - smoothstep(0.006, 0.02, 2.5 - max(j.x, j.y))); diffuseColor.rgb = mix(vec3(0.05), vec3(v), uW[1]);`,
     rough: 'float fm = fbm(wp.xz * 0.55), fs = fbm(wp.xz * 3.1); roughnessFactor = 0.15 + 0.22 * smoothstep(0.38, 0.75, fm) + 0.10 * fs;',
     nor: 'normal = normalize(normal + (viewMatrix * vec4((fbm(wp.xz * 0.9) - 0.5) * 0.012, 0.0, (fbm(wp.xz * 0.9 + 40.0) - 0.5) * 0.012, 0.0)).xyz * uW[2]);', light: T.GL_REFL });
   const fl = add(new THREE.PlaneGeometry(W, D).rotateX(-Math.PI / 2), floorM, cx, -0.012, cz); fl.name = 'podea';
 
   // ---------- pereții din tablă cutată, tavanul
-  const wallM = hallMat({ color: 0x1c1d20, roughness: 0.6, metalness: 0.15 }, { key: 'wall', pars: 'uniform sampler2D uCon;', uni: T.uni, col: 'float u = abs(wn.x) > 0.5 ? wp.z : wp.x; float t = texture2D(uCon, vec2(u, wp.y) * 0.12).g; diffuseColor.rgb *= mix(1.0, 0.4 + t * 5.5, uW[1]);',
+  const wallM = hallMat({ color: 0x4c4b4a, roughness: 0.6, metalness: 0.15 }, { key: 'wall', pars: 'uniform sampler2D uCon;', uni: T.uni, col: 'float u = abs(wn.x) > 0.5 ? wp.z : wp.x; float t = texture2D(uCon, vec2(u, wp.y) * 0.12).g; diffuseColor.rgb *= mix(1.0, 0.4 + t * 5.5, uW[1]);',
     nor: 'float uu = (abs(wn.x) > 0.5 ? wp.z : wp.x) * 4.0, ff = fract(uu), sl = (smoothstep(0.08, 0.14, ff) - smoothstep(0.2, 0.26, ff)) - (smoothstep(0.58, 0.64, ff) - smoothstep(0.7, 0.76, ff)); normal = normalize(normal + (viewMatrix * vec4(abs(wn.x) > 0.5 ? vec3(0.0, 0.0, sl) : vec3(sl, 0.0, 0.0), 0.0)).xyz * 0.7 * uW[2] * exp(-length(vViewPosition) * 0.03));' });
   for (const [w, x, z, ry] of [[W, cx, Z0, 0], [W, cx, Z1, Math.PI], [D, X0, cz, Math.PI / 2], [D, X1, cz, -Math.PI / 2]]) add(new THREE.PlaneGeometry(w, H), wallM, x, H / 2, z, ry);
-  const base = hallMat({ color: 0x8f100b, roughness: 0.45 }, { key: 'plain' });
+  const base = hallMat({ color: 0x3d0806, roughness: 0.45 }, { key: 'plain' });
   for (const [w, x, z, ry] of [[W, cx, Z0 + 0.03, 0], [W, cx, Z1 - 0.03, 0], [D, X0 + 0.03, cz, Math.PI / 2], [D, X1 - 0.03, cz, Math.PI / 2]]) add(Box(w, 0.22, 0.05), base, x, 2.25, z, ry);
   add(new THREE.PlaneGeometry(W, D).rotateX(Math.PI / 2), hallMat({ color: 0x0a0a0b, roughness: 0.95 }, { key: 'plain' }), cx, H, cz);
 
@@ -50,7 +50,7 @@ export function buildHall(scene, IMG, T) {
   const beamM = hallMat({ color: 0x1a1b1e, roughness: 0.6, metalness: 0.2 }, { key: 'plain' }); barMesh(bars.splice(0), beamM, 5);
   for (let x = X0 + 3; x < X1; x += 4.2) add(Box(0.14, 0.28, D), beamM, x, H - 0.2, cz);
   for (let j = 0; j < LG.nz; j++) add(Box(W - 2, 0.05, 0.06), beamM, cx, LG.y + 0.14, LG.z0 + j * LG.pz);
-  inst(Box(0.012, H - LG.y - 0.3, 0.012), beamM, lamps.flatMap(l => [-0.9, 0.9].map(o => ({ x: l.x + o, y: (H + LG.y) / 2, z: l.z }))), g, m => { m.castShadow = false; });
+  inst(Box(0.012, H - LG.y - 0.3, 0.012), beamM, lamps.flatMap(l => [-0.5, 0.5].map(o => ({ x: l.x + o, y: (H + LG.y) / 2, z: l.z }))), g, m => { m.castShadow = false; });
   const ductM = hallMat({ color: 0x8f9398, roughness: 0.32, metalness: 0.85 }, { key: 'plain' }), rings = [];
   for (const x of [X0 + W * 0.26, X0 + W * 0.73]) { add(new THREE.CylinderGeometry(0.45, 0.45, D - 1, 24, 1, true).rotateX(Math.PI / 2), ductM, x, 9.0, cz); for (let z = Z0 + 1; z < Z1; z += 1.8) rings.push({ x, y: 9.0, z }); }
   inst(new THREE.TorusGeometry(0.455, 0.022, 6, 24), ductM, rings, g, m => { m.castShadow = false; });
@@ -63,12 +63,12 @@ export function buildHall(scene, IMG, T) {
   inst(new THREE.CylinderGeometry(0.3, 0.3, 9.4, 20).translate(0, 4.7, 0), colM, cols.map(c => ({ ...c, y: 0 })), g); inst(new THREE.CylinderGeometry(0.40, 0.40, 2.6, 28, 1, true).translate(0, 1.3, 0), wrapM, cols.map((c, i) => ({ ...c, y: 0.35, h: i })), g); inst(new THREE.CylinderGeometry(0.62, 0.3, 0.55, 4).rotateY(Math.PI / 4).translate(0, 9.2, 0), colM, cols.map(c => ({ ...c, y: 0 })), g);
 
   // ---------- bannerele: print pe pânză, lumina trece puțin prin ele
-  const banner = k => tex(canvas(1536, 512, (c, w, h) => { const q = rng(20 + k), gr = c.createLinearGradient(0, 0, w, h); gr.addColorStop(0, '#08080a'); gr.addColorStop(0.55, k ? '#1a0607' : '#0f0f12'); gr.addColorStop(1, k === 1 ? '#b0120c' : '#4a0806'); c.fillStyle = gr; c.fillRect(0, 0, w, h);
-    c.globalCompositeOperation = 'lighter'; for (let i = 0; i < 70; i++) { const y = h * (0.15 + q() * 0.8), l = c.createLinearGradient(0, 0, w, 0), a = q() * 0.35; l.addColorStop(0, 'rgba(0,0,0,0)'); l.addColorStop(0.2 + q() * 0.6, `rgba(${200 + q() * 55 | 0},${q() * 50 | 0},${q() * 25 | 0},${a})`); l.addColorStop(1, 'rgba(0,0,0,0)'); c.strokeStyle = l; c.lineWidth = 1 + q() ** 3 * 18; c.beginPath(); c.moveTo(0, y + 60); c.bezierCurveTo(w * 0.35, y, w * 0.7, y - 30, w, y - 110); c.stroke(); } c.globalCompositeOperation = 'source-over';
+  const banner = k => tex(canvas(1536, 512, (c, w, h) => { const q = rng(20 + k), gr = c.createLinearGradient(0, 0, w, h); gr.addColorStop(0, '#08080a'); gr.addColorStop(0.55, '#0d0d0f'); gr.addColorStop(1, k === 1 ? '#3a0907' : '#1a0605'); c.fillStyle = gr; c.fillRect(0, 0, w, h);
+    c.globalCompositeOperation = 'lighter'; for (let i = 0; i < 70; i++) { const y = h * (0.15 + q() * 0.8), l = c.createLinearGradient(0, 0, w, 0), a = q() * 0.16; l.addColorStop(0, 'rgba(0,0,0,0)'); l.addColorStop(0.2 + q() * 0.6, `rgba(${200 + q() * 55 | 0},${q() * 50 | 0},${q() * 25 | 0},${a})`); l.addColorStop(1, 'rgba(0,0,0,0)'); c.strokeStyle = l; c.lineWidth = 1 + q() ** 3 * 18; c.beginPath(); c.moveTo(0, y + 60); c.bezierCurveTo(w * 0.35, y, w * 0.7, y - 30, w, y - 110); c.stroke(); } c.globalCompositeOperation = 'source-over';
     if (k === 2) { for (let x = 0; x < 9; x++) for (let y = 0; y < 8; y++) { c.fillStyle = (x + y) % 2 ? '#0b0b0c' : '#d8d6d0'; c.globalAlpha = 1 - x / 9; c.fillRect(x * 64, y * 64 + Math.sin(x * 0.7) * 14, 65, 65); } c.globalAlpha = 1; }
     wordmark(c, w * (k === 2 ? 0.64 : 0.5), h * 0.44, k === 2 ? 150 : 185, '#f2f1ee', 'ELECTRIC INDOOR KARTING'); }), true, false);
   const banM = [0, 1, 2].map(k => hallMat({ map: banner(k), roughness: 0.66 }, { key: 'ban', col: 'float f = fbm(vMapUv * vec2(9.0, 2.0)); diffuseColor.rgb *= mix(1.0, 0.72 + 0.5 * f, uW[1]);', nor: 'float bw = sin(vMapUv.x * 21.0 + sin(vMapUv.y * 3.0)) * 0.05 + (fbm(vMapUv * vec2(14.0, 3.0)) - 0.5) * 0.3; normal = normalize(normal + (viewMatrix * vec4(bw, 0.0, bw, 0.0)).xyz * uW[2]);',
-    light: 'reflectedLight.indirectDiffuse += alb * (0.30 + uW[8] * (0.55 + 0.9 * smoothstep(0.1, 0.9, vMapUv.y))) * mix(1.0, texture2D(uLM, hallUv(wp.xz)).g + 0.35, uW[5]);' })); let bk = 0;
+    light: 'reflectedLight.indirectDiffuse += alb * (0.16 + uW[8] * (0.22 + 0.4 * smoothstep(0.1, 0.9, vMapUv.y))) * mix(1.0, texture2D(uLM, hallUv(wp.xz)).g + 0.35, uW[5]);' })); let bk = 0;
   const ban = (x, y, z, ry, w = 11) => add(new THREE.PlaneGeometry(w, w / 3), banM[bk++ % 3], x, y, z, ry, true);
   for (let k = 0; k < 4; k++) { ban(X0 + W * (0.14 + k * 0.24), 5.2, Z0 + 0.12, 0); ban(X0 + W * (0.14 + k * 0.24), 5.2, Z1 - 0.12, Math.PI); }
   for (let k = 0; k < 6; k++) { ban(X0 + 0.12, 5.2, Z0 + D * (0.09 + k * 0.165), Math.PI / 2); ban(X1 - 0.12, 5.2, Z0 + D * (0.09 + k * 0.165), -Math.PI / 2); }
@@ -98,5 +98,5 @@ export function buildHall(scene, IMG, T) {
   g.updateMatrixWorld(true); T.group.updateMatrixWorld(true); for (const q of [g, T.group]) q.traverse(o => { o.matrixAutoUpdate = false; o.matrixWorldAutoUpdate = false; });
   // lumina de sub etaj pentru coacere
   const under = T.under.map(u => new THREE.Vector4(u.x, u.z, 0, 1.7));
-  return { group: g, tubes, glow: [tubes, T.underM], lampTex, deckTex, under, lights, park, board, boardT, bounds: { X0, X1, Z0, Z1, H }, PZ, lamps };
+  return { group: g, tubes, glow: [tubes, T.underM], lampTex, deckTex, under, ul: T.under, lights, park, board, boardT, bounds: { X0, X1, Z0, Z1, H }, PZ, lamps };
 }

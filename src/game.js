@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { KART_SPECS, physSpread, physReset, physStep, physProfile, physDrive, flyingStart, physLocate } from './physics.js';
 import { REF_LAPS } from './reflaps.js';
-import { U, bakeLight, hallMat } from './light.js';
+import { U, bakeLight, hallMat, DEF } from './light.js';
 import { S, N, DS, LEN, HW, PW, buildTrack } from './track.js';
 import { buildHall } from './hall.js';
 import { loadKarts, KartVis, parkKarts } from './kart.js';
@@ -24,7 +24,7 @@ const touch = matchMedia('(pointer: coarse)').matches, renderer = new THREE.WebG
 const gpu = (() => { const g = renderer.getContext(), e = g.getExtension('WEBGL_debug_renderer_info'); return e ? String(g.getParameter(e.UNMASKED_RENDERER_WEBGL)) : ''; })();
 const TIER = Q.get('q') || (touch ? 'low' : /Intel|UHD|Iris|SwiftShader|llvmpipe/i.test(gpu) ? 'mid' : 'high');
 const tier = { high: { msaa: 4, ao: [4, 6], aoS: 0.5, vol: 30, volS: 0.5, mir: 0.5, sh: 4096, px: 5.4e6, dpr: 2, parts: 9000 }, mid: { msaa: 4, ao: [3, 5], aoS: 0.5, vol: 20, volS: 0.34, mir: 0.4, sh: 2048, px: 2.1e6, dpr: 1.25, parts: 4000 }, low: { msaa: 2, ao: [2, 5], aoS: 0.5, vol: 14, volS: 0.25, mir: 0.34, sh: 2048, px: 1.25e6, dpr: 2, parts: 2500 } }[TIER];
-renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.toneMapping = THREE.NoToneMapping; renderer.info.autoReset = false;
+DEF.rows = { high: 9, mid: 8, low: 6 }[TIER]; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.toneMapping = THREE.NoToneMapping; renderer.info.autoReset = false;
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(60, 1, 0.08, 260); scene.background = new THREE.Color(0x050506);
 const SUN = new THREE.Vector3(0.45, 1, 0.25).normalize(), sun = new THREE.DirectionalLight(0xfaf8ff, 3.1); sun.castShadow = true; sun.shadow.mapSize.set(tier.sh, tier.sh); sun.shadow.radius = 2.6; sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02; { const c = sun.shadow.camera; c.left = c.bottom = -32; c.right = c.top = 32; c.near = 1; c.far = 90; } scene.add(sun, sun.target);
 
@@ -132,7 +132,7 @@ const tvD = (p, k) => { const a = Math.abs(p.i - k.idx), arc = Math.min(a, N - a
 function cam(dt) {
   const k = me, v = Math.abs(k.vF || 0), mph = v * 2.237, ch = Math.cos(k.h), sh = Math.sin(k.h); C.shake *= Math.exp(-dt * 6); camera.up.set(0, 1, 0); let fov = 60; const portrait = innerHeight > innerWidth;
   if (G.state === 'menu') { C.mt += dt; const a = k.h + 0.62 + Math.sin(C.mt * 0.13) * 0.42, r = portrait ? 5.4 : 3.45; C.p.set(k.x + Math.cos(a) * r, k.y + 0.72 + Math.sin(C.mt * 0.21) * 0.14, k.z + Math.sin(a) * r); C.l.set(k.x, k.y + 0.42, k.z); camera.position.copy(C.p); const off = portrait ? 0 : 0.95 * clamp(innerWidth / innerHeight / 1.7, 0.4, 1.1); C.l.x += Math.sin(a) * -off; C.l.z += Math.cos(a) * off; if (portrait) C.l.y -= 0.9; camera.lookAt(C.l); fov = 40; }
-  else if (G.cam === 1) { const m = k.vis.group.matrixWorld, sway = (k.ay || 0) * 0.0012; camera.position.set(-0.49, 0.885, sway).applyMatrix4(m); C.l.set(-0.49 + 7, 0.885 - 1.28, sway + k.steerV * 0.8).applyMatrix4(m); camera.up.set(0, 1, 0).applyAxisAngle(new THREE.Vector3(ch, 0, sh), clamp((k.ay || 0) * 0.0022, -0.05, 0.05)); camera.lookAt(C.l); fov = 60 + clamp(v - 13, 0, 7) * 0.7; }
+  else if (G.cam === 1) { const m = k.vis.group.matrixWorld, sway = (k.ay || 0) * 0.0012; camera.position.set(-0.56, 1.0, sway).applyMatrix4(m); C.l.set(-0.56 + 7, 1.0 - (portrait ? 1.15 : 1.9), sway + k.steerV * 0.8).applyMatrix4(m); camera.up.set(0, 1, 0).applyAxisAngle(new THREE.Vector3(ch, 0, sh), clamp((k.ay || 0) * 0.0022, -0.05, 0.05)); camera.lookAt(C.l); fov = 66 + clamp(v - 13, 0, 7) * 0.7; }
   else if (G.cam === 2) { let b = -1, bd = 1e9; TV.forEach((p, i) => { const d = tvD(p, k); if (d < bd) { bd = d; b = i; } }); if (b !== C.tv && (C.tv < 0 || tvD(TV[C.tv], k) > bd + 5)) { C.tv = b; G.cut = true; } camera.position.copy(TV[C.tv]); C.l.set(k.x, k.y + 0.45, k.z); camera.lookAt(C.l); fov = clamp(70 - bd * 2.1, 20, 62); if (G.cut) C.fov = fov; }
   else { const dir = v > 2 ? Math.atan2(k.vz, k.vx) : k.h; let t = k.h + clamp(Math.atan2(Math.sin(dir - k.h), Math.cos(dir - k.h)), -0.5, 0.5) * 0.55 * (k.vF > 0 ? 1 : 0); if (G.cut) C.yaw = t; C.yaw += Math.atan2(Math.sin(t - C.yaw), Math.cos(t - C.yaw)) * Math.min(1, dt * 9.5);
     const sp = clamp((v - 9) / 10, 0, 1), dist = 2.55 + sp * 0.42, h = 1.17 + sp * 0.05, cy = Math.cos(C.yaw), sy = Math.sin(C.yaw), i = (k.idx + 12) % N, s = S[k.idx], dy = S[i].y - s.y, back = S[(k.idx - 5 + N) % N].y - s.y;
@@ -145,13 +145,15 @@ function cam(dt) {
 // ---------- imaginea
 let scale = 1, W0 = 0, H0 = 0; function resize() { const w = innerWidth, h = innerHeight, d = Math.min(devicePixelRatio || 1, tier.dpr, Math.sqrt(tier.px / (w * h))) * scale; W0 = Math.max(2, Math.round(w * d)); H0 = Math.max(2, Math.round(h * d)); renderer.setPixelRatio(1); renderer.setSize(W0, H0, false); post.size(W0, H0); mirror.size(W0, H0); camera.aspect = w / h; G.cut = true; }
 const tx = 64 / tier.sh, sr = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 1, 0), SUN).normalize(), su = new THREE.Vector3().crossVectors(SUN, sr);
+// cele mai apropiate șase lămpi de sub etaj, stinse lin înainte să iasă din listă
+function ulamps() { const p = camera.position, l = HALL.ul.map(u => [(u.x - p.x) ** 2 + (u.z - p.z) ** 2, u]).sort((a, b) => a[0] - b[0]), far = Math.sqrt(l[6] ? l[6][0] : 1e4); for (let i = 0; i < 6; i++) { const q = l[i]; if (q) U.uUL.value[i].set(q[1].x, q[1].y, q[1].z, 0.32 * clamp((far - Math.sqrt(q[0])) / 4, 0, 1)); } }
 function draw(dt) {
-  const W = U.uW.value, list = K.filter(k => k.vis.group.visible); list.forEach((k, i) => { if (i < 8) U.uKP.value[i].set(k.x, k.y, k.z, k.h); }); U.uKN.value = list.length; U.uTime.value += dt;
+  const W = U.uW.value, list = K.filter(k => k.vis.group.visible); list.forEach((k, i) => { if (i < 8) U.uKP.value[i].set(k.x, k.y, k.z, k.h); }); U.uKN.value = list.length; ulamps(); U.uTime.value += dt;
   const env = WORDS[4].on ? envHall : envFlat; if (scene.environment !== env) scene.environment = env; scene.environmentIntensity = WORDS[4].on ? 1 : 0.6;
   // umbrele urmează kartul, pe o grilă de texeli, ca să nu tremure
   const f = new THREE.Vector3(me.x, me.y, me.z); if (G.state !== 'menu' && G.cam !== 2) { f.x += Math.cos(me.h) * 13; f.z += Math.sin(me.h) * 13; } const a = Math.round(f.dot(sr) / tx) * tx - f.dot(sr), b = Math.round(f.dot(su) / tx) * tx - f.dot(su); f.addScaledVector(sr, a).addScaledVector(su, b); sun.target.position.copy(f); sun.position.copy(f).addScaledVector(SUN, 45); sun.shadow.intensity = W[6]; renderer.shadowMap.autoUpdate = W[6] > 0.01 || W[10] > 0.01;
   renderer.info.reset(); scene.updateMatrixWorld(); U.uReflOn.value = 0; const py = me.y > 3 ? 3.6 : 0; if (W[7] > 0.01 && camera.position.y < py + 4.5) { parts.mesh.visible = false; HALL.glow.forEach(m => { m.visible = false; }); mirror.render(renderer, scene, camera, py); HALL.glow.forEach(m => { m.visible = true; }); }  // tuburile nu intră în oglindă: reflexia lor e calculată exact, deci nu pâlpâie
-  parts.update(U.uTime.value); skids.update(); renderer.setRenderTarget(post.main); renderer.clear(); renderer.render(scene, camera); post.render(camera, sun, { ex: 3.7, karts: list, dt, cut: G.cut }); G.cut = false;
+  parts.update(U.uTime.value); skids.update(); renderer.setRenderTarget(post.main); renderer.clear(); renderer.render(scene, camera); post.render(camera, sun, { ex: 3.7, fp: G.cam === 1 && G.state !== 'menu', karts: list, dt, cut: G.cut }); G.cut = false;
 }
 
 // ---------- sensul de mers: kartul stă cu fața invers față de pistă

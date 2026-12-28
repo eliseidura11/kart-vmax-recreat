@@ -37,6 +37,7 @@ function bodyMat(color, num) {
   return hallMat(m, { key: 'rsx' + own, vpars: 'attribute float aAO; varying float vAO; varying vec3 vO;\n', vert: 'vO = position; vAO = aAO;', uni: { uMain: { value: new THREE.Color(color) }, uNum: { value: own ? null : numTex(num) } }, pars: 'varying float vAO; varying vec3 vO; uniform vec3 uMain; uniform sampler2D uNum; float gBody, gDirt;\n',
     col: `${own ? '' : `vec2 nu = (vMapUv - vec2(0.1250, 0.0790)) / vec2(0.2570, 0.1170); if (nu.x > 0.0 && nu.x < 1.0 && nu.y > 0.0 && nu.y < 1.0) { vec4 nc = texture2D(uNum, vec2(nu.x, 1.0 - nu.y)); float wh = smoothstep(0.1, 0.4, min(diffuseColor.r, min(diffuseColor.g, diffuseColor.b))); diffuseColor.rgb = mix(mix(diffuseColor.rgb, vec3(0.010, 0.010, 0.012), wh), nc.rgb, nc.a); }
       float red = smoothstep(0.1, 0.3, diffuseColor.r - max(diffuseColor.g, diffuseColor.b) * 1.6) * step(-0.80, vO.x); diffuseColor.rgb = mix(diffuseColor.rgb, uMain * clamp(diffuseColor.r / 0.73, 0.0, 1.3), red);`}
+      { float rd = smoothstep(0.08, 0.3, diffuseColor.r - max(diffuseColor.g, diffuseColor.b) * 1.6); diffuseColor.rgb *= mix(vec3(1.0), vec3(0.34, 0.20, 0.27), rd); }
       gBody = step(vMapUv.y, 0.4995); float low = 1.0 - smoothstep(0.05, 0.36, vO.y); vec2 q = vO.xz + vO.y * vec2(1.3, 0.7);
       gDirt = clamp(smoothstep(0.42, 0.75, fbm(q * 9.0)) * 0.4 + low * 0.45 * smoothstep(0.45, 0.8, fbm(q * vec2(7.0, 11.0))) + (1.0 - vAO) * 0.25, 0.0, 1.0);
       vec3 cB = diffuseColor.rgb * mix(1.0, 0.74, gDirt * 0.6), cP = max(diffuseColor.rgb, vec3(0.011)) + vec3(0.012, 0.0115, 0.011) * gDirt; diffuseColor.rgb = mix(diffuseColor.rgb, mix(cP, cB, gBody), uW[1]);`,
@@ -57,7 +58,7 @@ function pilotMat(kind, helmet, accent) {
       else if (k == 2) { c = uAcc * 0.95; gRo = 0.58; gCl = 0.4; } else if (k == 4) { c = vec3(0.55); gRo = 0.6; } else if (k == 5) { c = vec3(0.325, 0.344, 0.379); gMe = 0.8; gRo = 0.29; } else if (k == 7) { c = vec3(0.194); gRo = 0.82; }
       else if (k == 9) { c = uHel; gRo = 0.22; gCoat = 1.0; } else if (k == 10) { c = vec3(0.010, 0.014, 0.022); gMe = 0.4; gRo = 0.07; gCoat = 1.0; } else if (k == 11) { c = vec3(0.004); gRo = 0.26; gCoat = 0.8; }
       else if (k == 12) { vec3 p = textureGrad(uLay, vec3(vU2, 4.0), gx, gy).rgb; float r = smoothstep(0.1, 0.4, p.r - p.g * 1.5), w = smoothstep(0.2, 0.7, p.g); c = mix(mix(dot(uHel, vec3(0.33)) < 0.12 ? vec3(0.8) : vec3(0.006), uHel, w), r > 0.0 && dot(abs(uHel - uAcc), vec3(1.0)) > 0.3 ? uAcc : vec3(0.6, 0.0, 0.0), r); gRo = 0.21; gCoat = 1.0; }
-      diffuseColor.rgb = max(c, vec3(0.006));`,
+      c *= mix(vec3(1.0), vec3(0.30, 0.18, 0.24), smoothstep(0.06, 0.25, c.r - max(c.g, c.b) * 1.6)); diffuseColor.rgb = max(c, vec3(0.006));`,
     rough: 'roughnessFactor = clamp(gRo, 0.06, 1.0);', nor: 'if (gT.z < 0.9999) normal = normalize(mix(normal, tang(normal, normalize(gT)), uW[2]));',
     light: AO('0.18', 'float sp = mix(1.0, 0.35, step(0.5, gCl)); F *= sp; reflectedLight.directSpecular *= sp; reflectedLight.indirectSpecular *= sp; reflectedLight.indirectDiffuse *= 1.0 + gCl * 1.3 * pow(1.0 - nv, 3.0);'),
     after: sh => { sh.fragmentShader = sh.fragmentShader.replace('metalnessFactor *= uW[3];', 'metalnessFactor = gMe * uW[3];').replace('material.clearcoat *= uW[3];', 'material.clearcoat *= uW[3] * gCoat * smoothstep(0.05, 0.5, vAO);'); } });

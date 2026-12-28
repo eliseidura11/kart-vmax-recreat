@@ -83,20 +83,20 @@ export function buildTrack(scene, IMG, tier) {
       float a = texture2D(uAsf, q * 0.58).g * 0.62 + texture2D(uAsf, R * q * 0.21 + 0.3).g * 0.38, fl = 0.020;
       float big = fbm(q * 0.22), mid = fbm(q * 1.35 + 9.0), fine = vno(q * 46.0);
       float tone = a * 0.66 * (0.62 + 0.62 * big) * (0.72 + 0.56 * mid) * (0.9 + 0.2 * fine) + 0.003;
-      float patchL = smoothstep(0.49, 0.5, vno(vec2(floor(s / 9.0) * 3.7, floor((d + 3.5) / 2.33) * 5.1))); tone *= 1.0 - 0.16 * patchL;              // petice turnate la date diferite
+      float patchL = smoothstep(0.49, 0.5, vno(vec2(floor(s / 9.0) * 3.7, floor((d + 3.5) / 2.33) * 5.1))); tone *= 1.0 - 0.07 * patchL;              // petice turnate la date diferite
       vec2 sj = vec2(abs(fract(s / 9.0 + 0.5) - 0.5) * 9.0, abs(fract((d + 3.5) / 2.33 + 0.5) - 0.5) * 2.33); float joint = 1.0 - smoothstep(0.004, 0.016, min(sj.x, sj.y) + (mid - 0.5) * 0.01);
-      tone *= 1.0 - 0.55 * joint;
+      tone *= 1.0 - 0.28 * joint; tone = mix(tone, 0.026, 0.45) * 0.62;
       // cauciucul depus pe linia de cursă și urmele de frânare
       float x = d - vQ.x, st = vno(vec2(d * 7.0, s * 0.11)) * 0.6 + vno(vec2(d * 23.0, s * 0.23)) * 0.4;
       gRub = exp(-x * x / 1.35) * (0.25 + 1.15 * st); float skid = vQ.z * exp(-x * x / 0.9) * smoothstep(0.52, 0.72, vno(vec2(d * 11.0 + sin(s * 0.05) * 3.0, s * 0.05)));
-      gRub = clamp(gRub + skid, 0.0, 1.0); tone *= 1.0 - 0.70 * gRub;
+      gRub = clamp(gRub + skid, 0.0, 1.0); tone *= 1.0 - 0.45 * gRub;
       float ed = smoothstep(1.5, 3.4, abs(d)); tone += ed * 0.008 * smoothstep(0.35, 0.75, mid) + ed * 0.035 * step(0.93, vno(q * 38.0)) * smoothstep(0.45, 0.6, mid);   // praf și firimituri de cauciuc spre margine
       vec3 c = mix(vec3(0.030), vec3(tone) * vec3(1.0, 0.985, 0.97), uW[1]);
       // vopseaua: borduri, linii, grila
       float kk = d < 0.0 ? vR.z : vR.w, e = HW - abs(d), wide = mix(0.10, 0.92, smoothstep(0.08, 0.6, kk)), off = mix(0.30, 0.10, smoothstep(0.08, 0.6, kk)), aa = fwidth(d) + 0.004;
       float pm = smoothstep(off - aa, off + aa, e) * (1.0 - smoothstep(off + wide - aa, off + wide + aa, e)), sf = fract(s / 1.9), aS = fwidth(s / 1.9) + 0.002;
       float isR = smoothstep(0.5 - aS, 0.5 + aS, sf) * (1.0 - smoothstep(1.0 - aS, 1.0, sf)); gKerb = pm * smoothstep(0.2, 0.5, kk);
-      vec3 pw = vec3(0.50, 0.495, 0.48) * mix(1.0, texture2D(uWhite, vec2(d, s) * 0.42).g * 1.5, uW[1]), pr = mix(vec3(0.36, 0.012, 0.010), texture2D(uRed, vec2(d * 0.8, s * 0.42)).rgb * vec3(0.92, 0.55, 0.5), uW[1]);
+      vec3 pw = vec3(0.40, 0.395, 0.38) * mix(1.0, texture2D(uWhite, vec2(d, s) * 0.42).g * 1.5, uW[1]), pr = mix(vec3(0.15, 0.004, 0.006), texture2D(uRed, vec2(d * 0.8, s * 0.42)).rgb * vec3(0.38, 0.13, 0.19), uW[1]);
       vec3 pc = mix(pw, pr, isR * smoothstep(0.2, 0.5, kk)); float wear = mix(1.0, smoothstep(0.20, 0.42, mid * 0.65 + a * 1.3 + fine * 0.12), uW[1]);
       float sL = s > LEN * 0.5 ? s - LEN : s; vec2 sg = vec2(sL, d);
       float fin = step(abs(sL), 0.5) * step(abs(d), HW - 0.35), chk = mod(floor((sL + 0.5) / 0.25) + floor((d + 7.0) / 0.25), 2.0);
@@ -115,7 +115,10 @@ export function buildTrack(scene, IMG, tier) {
         if (abs(vR.x - vQ.x) < 0.65) t += (tl * tu.x + td * tu.y) * 0.55 * smoothstep(0.35, 0.8, gRub) * fade;
         t += vec2(fbm(q * 0.5) - 0.5, fbm(q * 0.5 + 31.0) - 0.5) * 0.05;
         normal = normalize(normal + (viewMatrix * vec4(t.x, 0.0, t.y, 0.0)).xyz * uW[2]); }`,
-    light: '{ float mt = mix(0.30, 1.0, 1.0 - smoothstep(0.35, 0.8, material.roughness)); reflectedLight.indirectSpecular *= mt; reflectedLight.directSpecular *= mt; ls *= mt * 0.7; }',
+    // asfalt sigilat, lustruit de cauciuc: luciul e mai plin pe linia de cursă, mai stins în praful de la margine și rupt fin de granulație
+    light: `{ float far = exp(-length(vViewPosition) * 0.09), gr = texture2D(uAsf, wp.xz * 0.58).g; reflectedLight.indirectSpecular *= 0.55; reflectedLight.directSpecular *= 0.12;
+      float w1 = fbm(wp.xz * 0.35 + 5.0), dust = smoothstep(2.0, 3.5, abs(vR.x)) * 0.35; ga = 0.044 + 0.045 * w1 + dust * 0.10 - 0.02 * gGloss - 0.02 * gRub;
+      gl0 = (0.72 + 0.5 * w1 + 0.25 * gRub) * (1.0 - dust) * mix(1.0, clamp(0.35 + gr * 4.5, 0.4, 1.7), 0.75 * far * uW[1]) * mix(1.0, 0.8, gKerb); }`,
   });
   const rm = road.mesh(roadM); rm.name = 'asfalt'; g.add(rm);
 
@@ -124,8 +127,8 @@ export function buildTrack(scene, IMG, tier) {
     const h = H / 2;
     for (let k = 0; k < 2; k++) { c.save(); c.translate(0, k * h); c.beginPath(); c.rect(0, 0, w, h); c.clip(); c.fillStyle = '#17171a'; c.fillRect(0, 0, w, h); c.globalAlpha = 0.55; for (let x = 0; x < w; x += 768) c.drawImage(IMG.wall, x, 0, 768, h); c.globalAlpha = 1;
       const y = h * 0.20, b = h * 0.36, cs = b / 3;
-      if (!k) { for (let x = 0; x < w / cs; x++) for (let r = 0; r < 3; r++) { c.fillStyle = (x + r) % 2 ? '#0e0e10' : '#d2d1cb'; c.fillRect(x * cs, y + r * cs, cs + 0.6, cs + 0.6); } for (const x of [w * 0.25, w * 0.75]) { c.fillStyle = '#0e0e10'; c.fillRect(x - 230, y - 4, 460, b + 8); wordmark(c, x, y + b / 2 + 4, 108); } }
-      else { c.fillStyle = '#b81210'; c.fillRect(0, y, w, b); c.fillStyle = '#e6e4de'; for (let x = 20; x < w; x += 128) { c.beginPath(); c.moveTo(x, y + 12); c.lineTo(x + 38, y + 12); c.lineTo(x + 84, y + b / 2); c.lineTo(x + 38, y + b - 12); c.lineTo(x, y + b - 12); c.lineTo(x + 46, y + b / 2); c.fill(); } }
+      if (!k) { for (let x = 0; x < w / cs; x++) for (let r = 0; r < 3; r++) { if (x * cs > w * 0.14 && x * cs < w * 0.86) continue; c.fillStyle = (x + r) % 2 ? '#0e0e10' : '#a9a8a2'; c.fillRect(x * cs, y + r * cs, cs + 0.6, cs + 0.6); } wordmark(c, w * 0.5, y + b / 2 + 4, 108); }
+      else { c.fillStyle = '#7d1110'; for (let x = 20; x < w; x += 128) { c.beginPath(); c.moveTo(x, y + 12); c.lineTo(x + 38, y + 12); c.lineTo(x + 84, y + b / 2); c.lineTo(x + 38, y + b - 12); c.lineTo(x, y + b - 12); c.lineTo(x + 46, y + b / 2); c.fill(); } }
       c.globalCompositeOperation = 'multiply'; c.globalAlpha = 0.8; for (let x = 0; x < w; x += 512) c.drawImage(IMG.grime, x, 0, 512, h); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1;
       scratches(c, w, h, 420, 11 + k, h * 0.12);
       const dg = c.createLinearGradient(0, h * 0.72, 0, h); dg.addColorStop(0, 'rgba(66,62,58,0)'); dg.addColorStop(1, 'rgba(66,62,58,.5)'); c.fillStyle = dg; c.fillRect(0, h * 0.72, w, h * 0.28);
@@ -146,8 +149,8 @@ export function buildTrack(scene, IMG, tier) {
   const SSS = `{ float th = vT.x; vec3 L = normalize(vec3(hL0.b, 1.3, hL0.a)); float wrap = clamp(dot(hN, L) * 0.5 + 0.65, 0.0, 1.0), thr = pow(clamp(dot(-hV, normalize(L + hN * 0.35)) * 0.5 + 0.62, 0.0, 1.0), 3.0);
       vec3 hd = heads(wp, -hN) * 1.4 * uW[10]; reflectedLight.indirectDiffuse += uTint * th * uW[8] * (hE * (0.10 * wrap + 0.55 * thr) + hd * 0.6); }`;
   const barM = hallMat({ map: barT, normalMap: barN, normalScale: new THREE.Vector2(0.35, 0.35), roughness: 0.42, side: THREE.DoubleSide }, {
-    key: 'bar', vpars: 'attribute vec2 aT; varying vec2 vT;\n', vert: 'vT = aT;', pars: 'varying vec2 vT; uniform vec3 uTint;', uni: { uTint: { value: new THREE.Color(0.85, 0.008, 0.008) } },
-    col: `float m = fbm(vMapUv * vec2(24.0, 9.0)); diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(0.33)) > 0.2 ? 0.4 : 0.03) * mix(vec3(1.0), normalize(diffuseColor.rgb + 0.02) * 1.7, 0.8), diffuseColor.rgb * (0.7 + 0.6 * m), uW[1]); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.36, 0.006, 0.006) * (0.75 + 0.5 * m), vT.x);
+    key: 'bar', vpars: 'attribute vec2 aT; varying vec2 vT;\n', vert: 'vT = aT;', pars: 'varying vec2 vT; uniform vec3 uTint;', uni: { uTint: { value: new THREE.Color(0.24, 0.002, 0.003) } },
+    col: `float m = fbm(vMapUv * vec2(24.0, 9.0)); diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(0.33)) > 0.2 ? 0.4 : 0.03) * mix(vec3(1.0), normalize(diffuseColor.rgb + 0.02) * 1.7, 0.8), diffuseColor.rgb * (0.7 + 0.6 * m), uW[1]); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.13, 0.003, 0.004) * (0.75 + 0.5 * m), vT.x);
       float low = 1.0 - smoothstep(0.0, 0.16, vT.y); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.03, 0.028, 0.026), low * 0.5 * uW[1]);`,
     rough: 'roughnessFactor = clamp(roughnessFactor + (fbm(vMapUv * vec2(40.0, 14.0)) - 0.5) * 0.35 - vT.x * 0.12, 0.14, 1.0);', nor: 'normal = normalize(mix(normalize(vNormal) * (gl_FrontFacing ? 1.0 : -1.0), normal, uW[2]));', light: SSS,
   });
@@ -156,7 +159,7 @@ export function buildTrack(scene, IMG, tier) {
   // în spatele parapetului: amortizoare din cauciuc și suporți
   const back = [], blocks = [];
   for (const side of [-1, 1]) for (let i = 0; i < N; i += 5) { const s = S[i], d = side * (HW + 0.30), x = s.x + s.rx * d, z = s.z + s.rz * d; if (s.y > 0.05 || roadDist(x, z, s.y - 1.5, s.y + 1.5) < HW + 0.26 || roadDist(x + s.rx * side * 0.3, z + s.rz * side * 0.3, s.y - 1.5, s.y + 1.5) < HW + 0.5) continue; back.push({ x, y: s.y + 0.27, z, h: Math.atan2(s.rz * side, s.rx * side) });
-    const d2 = side * (HW + 0.75), x2 = s.x + s.rx * d2, z2 = s.z + s.rz * d2; if (i % 15 === 0 && s.y < 0.1 && Math.abs(s.curv) > 0.03 && roadDist(x2, z2, -1, 2) > HW + 0.6) blocks.push({ x: x2, y: 0.24, z: z2, h: Math.atan2(s.tz, s.tx) + i, c: i % 30 ? 0xc01712 : 0xd8d6d0 }); }
+    const d2 = side * (HW + 0.75), x2 = s.x + s.rx * d2, z2 = s.z + s.rz * d2; if (s.y < 0.1 && Math.abs(s.curv) > 0.045 && roadDist(x2, z2, -1, 2) > HW + 0.7 && !blocks.some(b => Math.hypot(b.x - x2, b.z - z2) < 0.6)) for (const y of [0.11, 0.33, 0.55, 0.77]) blocks.push({ x: x2 + Math.sin(i * 7 + y * 40) * 0.03, y, z: z2 + Math.cos(i * 5 + y * 40) * 0.03, h: i + y, c: Math.floor(i / 20) % 2 ? 0x5e0a09 : 0x8f8c85 }); }
   const rub = hallMat({ color: 0x141415, roughness: 0.75 }, { key: 'rub' });
   inst(new THREE.CylinderGeometry(0.075, 0.075, 0.2, 10).rotateZ(Math.PI / 2), hallMat({ color: 0x8f130c, roughness: 0.5 }, { key: 'plain' }), back, g); inst(new THREE.BoxGeometry(0.06, 0.54, 0.07).translate(0.12, 0, 0), rub, back, g);
 
@@ -180,7 +183,7 @@ export function buildTrack(scene, IMG, tier) {
   inst(new THREE.CylinderGeometry(0.1, 0.1, 1, 14).translate(0, 0.5, 0), dark, colsD, g);
   inst(new THREE.CylinderGeometry(0.21, 0.21, 0.9, 18).translate(0, 0.45, 0), hallMat({ color: 0xd9a400, roughness: 0.5 }, { key: 'pad', col: 'float b = step(0.5, fract((wp.y * 1.4 + (wp.x + wp.z) * 1.2))); diffuseColor.rgb = mix(vec3(0.014), diffuseColor.rgb, b) * mix(1.0, 0.6 + 0.7 * fbm(wp.xy * 7.0 + wp.z), uW[1]);' }), colsD.map(c => ({ ...c, sy: 1 })), g);
   inst(new THREE.BoxGeometry(1.25, 0.05, 0.10), new THREE.MeshBasicMaterial({ color: new THREE.Color(8, 8.4, 9) }), under, g, m => { m.castShadow = false; underM = m; });
-  inst(new THREE.CylinderGeometry(0.3, 0.3, 0.48, 6), hallMat({ color: 0xffffff, roughness: 0.45 }, { key: 'blk', uni: { uTint: { value: new THREE.Color(1, 0.3, 0.25) } }, pars: 'uniform vec3 uTint;', light: 'reflectedLight.indirectDiffuse += alb * uW[8] * hE * (0.14 + 0.45 * pow(clamp(dot(-hV, vec3(0.0, 1.0, 0.0)) * 0.5 + 0.6, 0.0, 1.0), 3.0));' }), blocks, g);
+  inst(new THREE.LatheGeometry([[0.15, -0.085], [0.19, -0.105], [0.255, -0.105], [0.285, -0.085], [0.292, -0.04], [0.284, -0.03], [0.284, -0.018], [0.294, -0.01], [0.294, 0.01], [0.284, 0.018], [0.284, 0.03], [0.292, 0.04], [0.285, 0.085], [0.255, 0.105], [0.19, 0.105], [0.15, 0.085]].map(p => new THREE.Vector2(...p)), 22), hallMat({ color: 0xffffff, roughness: 0.62, side: THREE.DoubleSide }, { key: 'blk', col: 'float bn = fbm(wp.xz * 5.0 + wp.y * 9.0); diffuseColor.rgb *= mix(1.0, 0.45 + 0.9 * bn, uW[1]);', uni: { uTint: { value: new THREE.Color(1, 0.3, 0.25) } }, pars: 'uniform vec3 uTint;', light: 'reflectedLight.indirectDiffuse += alb * uW[8] * hE * (0.03 + 0.10 * pow(clamp(dot(-hV, vec3(0.0, 1.0, 0.0)) * 0.5 + 0.6, 0.0, 1.0), 3.0));' }), blocks, g);
 
   // masca etajului (pentru umbra coaptă) se desenează de sus, în hall.js
   return { group: g, underM, road: rm, roadM, uni, dark, alu, under, GL_FLOOR, GL_REFL, deckRange: [i0, i1] };
